@@ -5,6 +5,7 @@ import { U } from './luz.js';
 import { crearSuelo, terreno, piso, clase, via, edificado } from './suelo.js';
 import { crearEdificios, muros } from './edificios.js';
 import { quitar } from './fuera.js';
+import { PATIO_HOTEL } from './hotel.js';
 import { FUERA_VECINOS } from './vecinos.js';
 import { Cielo, Lluvia, solEn } from './cielo.js';
 import { Acabado } from './post.js';
@@ -38,7 +39,7 @@ export async function crearMundo(lienzo, cal, avance, extra = []) {
   const BJ = new D.Capas(r, N.lb, m.bajos.length, { alto: N.lb / 2 }); await Promise.all(m.bajos.map((id, i) => cargar(BJ, i, `g/b/${d3(id)}.webp`))); BJ.mips(); listo('Sembrando los árboles del censo');
   crearSuelo(t, esc, m); await resp(); crearEdificios(t, esc, F.tex, m, capas, BJ.tex); listo('Parqueando carros'); await resp();
   const [RA, RV, RC, RS, RL] = await recursos; const bosque = new Bosque(esc, t, RA, cal); listo('Colgando cables'); await resp();
-  const carros = new Carros(esc, t, RV, cal, m); await resp(); const calle = new Calle(esc, t, RC, m, carros, cal); listo('Abriendo el hotel'); await resp();
+  const carros = new Carros(esc, t, RV, cal, m); await resp(); carros.estacionar(PATIO_HOTEL); const calle = new Calle(esc, t, RC, m, carros, cal); listo('Abriendo el hotel'); await resp();
   const sitios = new Sitios(esc, t, RS, calle, RC, F.tex, m, capas, cal); listo('Subiendo los cerros'); await resp();
   const cielo = new Cielo(r, esc, D.textura(c1, { repetir: true }), D.textura(c2, { repetir: true })), llu = new Lluvia(esc, N.llu), A = new Acabado(r, cal), lejos = new Lejos(esc, RL, cielo); listo('Llamando la lluvia'); cortar();
 

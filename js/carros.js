@@ -83,6 +83,8 @@ export class Carros {
       }
     }
   }
+  // carros puestos a mano: [x, z, rumbo, modelo, pintura]
+  estacionar(L) { L.forEach(([x, z, an, n, pin], i) => { const kx = Math.floor(x / 8), kz = Math.floor(z / 8); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const k = (kx + a) * 4096 + kz + b, h = this.malla.get(k); if (h) for (let j = h.length - 1; j >= 0; j--) if (!h[j].fijo && Math.hypot(h[j].x - x, h[j].z - z) < 4) { this.P.splice(this.P.indexOf(h[j]), 1); h.splice(j, 1); } } const e = this.nuevo(x, z, an, n, PINT[pin], 900 + i * 1.7); e.fijo = 1; const k = kx * 4096 + kz; let g = this.malla.get(k); if (!g) this.malla.set(k, g = []); g.push(e); this.P.push(e); }); }
   // ——— tránsito ———
   trazar(t, meta) {
     const v = t('viv'), n = t('vin'); let o = 0; const S = this.S = [], N = this.N = new Map(), nodo = (x, z) => { const k = Math.round(x) + ',' + Math.round(z); let q = N.get(k); if (!q) N.set(k, q = { x, z, sal: [], cl: 9 }); return q; };
