@@ -60,6 +60,7 @@ export function materialSuelo(capa) {
       vec3 cruda = base;
       vec2 jit = (vec2(vn(p * 2.7), vn(p * 2.7 + 31.)) - .5) * .9; int cl = claseEn(p + jit * step(abs(dv), 9.)); if (cl > 14) cl = 0;
       if (uCapa < .5) { if (cl > 4 && cl != 13) cl = 1; } else if (cl > 0 && cl < 4 && dv < .05) cl = 5;
+      if (cl != 6 && cl != 9) base = mix(base, vec3(lum) * vec3(1.03, 1., .95), smoothstep(1.45, 2.1, cruda.r / max(cruda.g, .01)) * .92); // toldos y carros rojos que quedaron en la foto
       // la foto aérea tiñe de rosado o verde los pisos duros: se le baja el color; el adoquín de arcilla queda pardo
       if (cl > 0 && cl < 9 || cl > 12) { float w6 = cl == 6 ? 1. : 0.; base = mix(mix(vec3(lum) * vec3(1.03, 1., .95), base, .38), vec3(.205, .108, .074) * clamp(.45 + lum * 1.9, .55, 1.5), w6 * .82);
         // plazoleta de la torre: anillos cada 3,28 m y radios cada 22,5 grados, medidos en el ortofoto

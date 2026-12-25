@@ -27,6 +27,8 @@ El mismo barrio es también el escenario de un juego, en `juego.html`.
 
 ## Límites
 
-- Salvo Unicentro y el hotel, no toda casa lleva su propia fachada: son fotos reales de Bogotá puestas sobre el volumen catastral de cada edificio.
+- Salvo Unicentro, el hotel y los vecinos de las esquinas suroccidental y nororiental de la 127 con 15, no toda casa lleva su propia fachada: son fotos reales de Bogotá puestas sobre el volumen catastral de cada edificio.
+- El hotel está modelado con vanos, balcones, galerías y cubiertas. Los frentes visibles se midieron sobre fotos y catastro; los patios y las alas de atrás son una interpretación con la misma gramática. No reemplaza un levantamiento arquitectónico.
+- Los avisos de los locales vecinos son inventados.
 - Las imágenes aéreas son de 2014, 2017 y 2020; algo puede haber cambiado.
 - Las medidas sirven para estudiar y presentar. Para construir hace falta el levantamiento en sitio.

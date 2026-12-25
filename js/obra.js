@@ -99,6 +99,7 @@ let mats; export const materialesObra = () => mats ||= (() => {
         base *= 1. + (vn(vA.xy * 57.) - .5) * .30 * cerca_ + (vn(vA.xy * 190.) - .5) * .22 * smoothstep(9., 2., dist); base = mix(base, vec3(.38, .30, .235) * (.8 + .3 * man), junta * .82); }
       else if (tp < 2.5) { vec2 M = vec2(.9, .6), q = vA.xy / M, fw = fwidth(vA.xy) / M; float fila = floor(q.y); q.x += .5 * mod(fila, 2.); junta = 1. - (1. - pulso(q.y, fw.y, .014)) * (1. - pulso(q.x, fw.x, .010)); float r1 = h21(vec2(floor(q.x), fila)); base *= (.80 + .42 * r1) * (1. + (fbm(vA.xy * 9. + r1 * 40.) - .5) * .22); base = mix(base, base * .35, junta); }
       else if (tp < 3.5) { vec2 fw = fwidth(vA.xy); junta = 1. - (1. - pulso(vA.x / 1.2, fw.x / 1.2, .012)) * (1. - pulso(vA.y / 1.2, fw.y / 1.2, .012)); base *= .86 + .3 * fbm(vA.xy * 2.3); base = mix(base, base * .55, junta * .7); }
+      else if (tp > 5.5) { vec2 M = vec2(1.25, .78), q = vA.xy / M, fw = fwidth(vA.xy) / M; junta = 1. - (1. - pulso(q.y, fw.y, .02)) * (1. - pulso(q.x, fw.x, .012)); float r1 = h21(floor(q) + 11.), k6 = 1. - smoothstep(.6, 1.6, fw.y); base *= mix(1., r1 < .34 ? .58 : r1 < .72 ? .92 : 1.32, k6) * (.94 + .1 * vn(vA.xy * 7.)); base = mix(base, base * .4, junta * .8); }
       else if (tp < 4.5) { float fw = fwidth(vA.x) / .14; junta = pulso(vA.x / .14, fw, .05); base *= .88 + .26 * vn(vec2(floor(vA.x / .14) * 3.1, vA.y * 1.2)); base = mix(base, base * .5, junta * .6); }
       else base *= .92 + .16 * fbm(vA.xy * 1.7);
       // mugre: chorreaduras, humedad cerca del piso, hollín
