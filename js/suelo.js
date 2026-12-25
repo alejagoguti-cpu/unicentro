@@ -57,9 +57,14 @@ export function materialSuelo(capa) {
       vec2 p = vW.xz; float dv = viaEn(p), dist = length(vW - cameraPosition);
       if (uCapa > .5 && dv > 0.) discard;
       vec3 base = orto(p); float lum = dot(base, vec3(.3, .59, .11));
+      vec3 cruda = base;
       vec2 jit = (vec2(vn(p * 2.7), vn(p * 2.7 + 31.)) - .5) * .9; int cl = claseEn(p + jit * step(abs(dv), 9.)); if (cl > 14) cl = 0;
       if (uCapa < .5) { if (cl > 4 && cl != 13) cl = 1; } else if (cl > 0 && cl < 4 && dv < .05) cl = 5;
-      vec4 M = MATS[cl]; float verde = smoothstep(.012, .05, base.g - max(base.r * .98, base.b)); if (cl == 9 && verde < .15 && lum > .1) M = MATS[10]; if (cl == 0 || cl == 12) M = verde > .4 ? MATS[9] : M;
+      // la foto aérea tiñe de rosado o verde los pisos duros: se le baja el color; el adoquín de arcilla queda pardo
+      if (cl > 0 && cl < 9 || cl > 12) { float w6 = cl == 6 ? 1. : 0.; base = mix(mix(vec3(lum) * vec3(1.03, 1., .95), base, .38), vec3(.205, .108, .074) * clamp(.45 + lum * 1.9, .55, 1.5), w6 * .82);
+        // plazoleta de la torre: anillos cada 3,28 m y radios cada 22,5 grados, medidos en el ortofoto
+        vec2 pl = p - vec2(-201.2, -313.8); float rp = length(pl); if (rp < 30.2 && p.x < -178.7 && p.x > -224. && p.y < -281. && cl != 12) { float fa = max(length(fwidth(p)), .02), k = (rp - .25) / 3.28, da = abs(fract(k + .5) - .5) * 3.28, an = (atan(pl.y, pl.x) / .392699 - .5), dr = abs(fract(an + .5) - .5) * .392699 * rp; float ba = max(smoothstep(.42 + fa, .42 - fa, da), smoothstep(.27 + fa, .27 - fa, dr) * step(3.5, rp)); ba *= smoothstep(.0, .3, 30.1 - rp); base = mix(vec3(.150, .082, .060), vec3(.37, .335, .275), ba) * (.82 + .36 * fbm(p * .5)) * (.75 + lum); cl = ba > .5 ? 5 : 6; } }
+      vec4 M = MATS[cl]; float verde = smoothstep(.012, .05, cruda.g - max(cruda.r * .98, cruda.b)); if (cl == 9 && verde < .15 && lum > .1) M = MATS[10]; if (cl == 0 || cl == 12) M = verde > .4 ? MATS[9] : M;
       if (cl == 10 && verde > .55) M = MATS[9];
       if (cl == 7 && h21(floor((p + 17.) / 74.)) > .3) M.xy = vec2(1., 2.45); // la mayoría de andenes son de losa lisa
       bool pieza = M.x > .5 && M.x < 4.5; vec2 q = pieza ? vec2(dot(p, uPhi), dot(p, vec2(-uPhi.y, uPhi.x))) : p;
