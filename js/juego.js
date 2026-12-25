@@ -4,6 +4,7 @@ import { crearMundo, clase, via, edificado } from './mundo.js';
 import { recursosGente, Actor, Huellas, paraguas, bici, paloma } from './gente.js';
 import { Espantos, dist, hacia, difa, gira } from './espantos.js';
 import { Historia, LUG } from './historia.js';
+import { Vida, CARAS, empuna, cubrir } from './vida.js';
 import { iniciarAudio, son, silenciar, tensar, ambiente } from './audio.js';
 import { U } from './luz.js';
 
@@ -22,7 +23,7 @@ function leerPartida() {
   } catch { return null; }
 }
 
-let M, E, H, S = nueva(), empezo = false, pausa = false, mapa = false, hablando = null, dialogo = false, fundiendo = false, yaw = 0, incl = .16, salta = true, camD = 4, paseo = Q.has('paseo');
+let M, E, H, vida, S = nueva(), empezo = false, pausa = false, mapa = false, hablando = null, dialogo = false, fundiendo = false, yaw = 0, incl = .16, salta = true, camD = 4, paseo = Q.has('paseo');
 const J = { p: V(0, 0), y: 0, cara: 0, hp: 100, st: 100, ac: null, t: 0, inv: 0, cd: 0, v: 0, dio: new Set(), cubre: false, bici: false, f: 0, pie: 0 }, G = { J, get S() { return S; }, get E() { return E; }, get hablando() { return hablando; } };
 const guardar = G.guardar = () => { if (!empezo) return; S.pos = [+J.p.x.toFixed(1), +J.p.z.toFixed(1)]; escribir(GUARDA, JSON.stringify(S)); };
 
@@ -72,8 +73,8 @@ let nidos = []; function anidar() { let s = 11; const R = () => (s = s * 16807 %
 G.poblar = () => { E.vacia(); if (paseo) return; if (!S.gano && S.etapa >= 1) nidos.forEach(n => E.nace(...n)); H.jefes(); };
 
 // ——— el personaje ———
-const qz = new THREE.Quaternion(), dv = new THREE.Vector3(), AR = new THREE.Vector3(0, 1, 0), suave = x => x * x * (3 - 2 * x);
-const empuna = (u, a, d, ab) => { u.visible = true; u.position.setFromMatrixPosition(a.h.R_Hand.matrixWorld); dv.set(...d).normalize().applyQuaternion(a.root.getWorldQuaternion(qz)); u.quaternion.setFromUnitVectors(AR, dv); u.userData.abrir(ab); }, cubrir = G.cubrir = (a, u) => { a.brazo('R', [-.26, -.80, .40], [.12, .70, .58]); empuna(u, a, [.10, 1, -.09], true); };
+const suave = x => x * x * (3 - 2 * x);
+G.cubrir = cubrir;
 function andar(dt) {
   const q = rumbo(), a = J.a, v0 = { x: J.p.x, z: J.p.z }, peligro = E.amenaza(); J.inv = Math.max(0, J.inv - dt); J.cd = Math.max(0, J.cd - dt); J.cubre = (teclas.has('ShiftLeft') || teclas.has('ShiftRight') || tapaT) && !J.ac && J.st > 1; if (J.cubre) J.bici = false; let mx = J.ac ? 0 : J.cubre ? 1.9 : J.bici ? 11.5 : 5.2;
   if (J.ac) {
@@ -99,22 +100,6 @@ function andar(dt) {
     if (vv > .5 && !J.ac) { J.pie += vv * dt; const z = vv > 2.5 ? 1.32 : .72; if (J.pie > z) { J.pie = 0; son(U.uMojado.value > .5 && Math.random() < .35 ? 'charco' : 'pie', vv > 2.5 ? 1.2 : .7); } }
   }
   r.visible = camD > 1.05; if (!r.visible) J.par.visible = false; M.huellas.poner(J.p.x, J.y, J.p.z, 1.1); if (J.bici) M.huellas.poner(J.p.x, J.y, J.p.z, .8, J.cara, 2.4);
-}
-
-// ——— transeúntes y palomas ———
-const CARAS = ['Male_Adult_12', 'Female_Adult_07', 'Business_Male_02', 'Female_Adult_04', 'Male_Adult_14', 'Female_Adult_01', 'Female_Adult_12', 'Sports_Male_01', 'Male_Adult_18', 'Female_Adult_06', 'Construction_Male_07', 'Female_Adult_13'], pasantes = [], palomas = [];
-const pisa = (x, z) => { const c = clase(x, z); return c >= 5 && c <= 8 && via(x, z) < -.35; };
-function tramo(w, r0) { let m = null, mb = -9; for (let k = 0; k < 14; k++) { const a = (k < 9 && r0 !== null ? r0 + (k - 4) * .22 : Math.random() * 6.283), sx = Math.sin(a), cz = Math.cos(a); let l = 0; while (l < 26 && pisa(w.p.x + sx * (l + 1), w.p.z + cz * (l + 1)) && pisa(w.p.x + sx * (l + 1) + cz * .5, w.p.z + cz * (l + 1) - sx * .5)) l++; const q = l + (r0 !== null ? Math.cos(a - r0) * 9 : 0) + Math.random() * 3; if (l > 3 && q > mb) { mb = q; m = { x: w.p.x + sx * l * .94, z: w.p.z + cz * l * .94 }; } } return m; }
-function gentio() { const n = [6, 11, 18][CAL]; for (let i = 0; i < n; i++) { const a = new Actor(CARAS[i % CARAS.length], { escala: .95 + Math.random() * .09 }), u = i % 5 === 4 ? null : paraguas(['#1d1f24', '#6e1c27', '#1f4a3a', '#a8802a', '#2b3f73', '#17181b', '#54305e'][i % 7], .95 + Math.random() * .15); M.esc.add(a.root); if (u) M.esc.add(u); pasantes.push({ a, u, p: V(9e4, 0), a_: null, v: 1.15 + Math.random() * .4, q: 0 }); } for (let i = 0; i < [5, 9, 16][CAL]; i++) { const q = M.hueco(LUG.parque[0] + (Math.random() - .5) * 26 + (i % 2 ? 128 : 0), LUG.parque[1] + (Math.random() - .5) * 26 + (i % 2 ? -72 : 0), .3), a = paloma(); M.esc.add(a.root); a.root.rotation.y = Math.random() * 6; palomas.push({ a, h: q, p: q.clone(), y: 0, vu: 0, d: 0, f: Math.random() * 9 }); } }
-function vida(dt, foco) {
-  const c = M.cam.position; for (const w of pasantes) {
-    let d = Math.hypot(w.p.x - foco.x, w.p.z - foco.z); if (d > 78) { for (let k = 0; k < 6; k++) { const a = Math.random() * 6.283, R = 22 + Math.random() * 46, x = foco.x + Math.sin(a) * R, z = foco.z + Math.cos(a) * R; if (!pisa(x, z) || !M.libre(x, z, .35) || M.enCuadro(x, z) && R < 42) continue; w.p.set(x, 0, z); w.a_ = tramo(w, null); w.cara = Math.random() * 6; w.q = 0; if (w.a_) break; w.p.x = 9e4; } d = Math.hypot(w.p.x - foco.x, w.p.z - foco.z); }
-    const ve = d < 80; w.a.root.visible = ve; if (w.u) w.u.visible = ve; if (!ve) continue; const v0 = { x: w.p.x, z: w.p.z }; let v = w.v;
-    if (!w.a_ || dist(w.p, w.a_) < .9 || w.q > 1.5) { w.a_ = tramo(w, w.a_ && w.q <= 1.5 ? w.cara : null); w.q = 0; if (!w.a_) { w.p.x = 9e4; continue; } } const o = hacia(w.p, w.a_), aj = dist(w.p, J.p) < 1.3; w.cara = gira(w.cara, aj ? o + .9 : o, dt * 4); w.p.x += Math.sin(w.cara) * v * dt; w.p.z += Math.cos(w.cara) * v * dt; M.chocar(w.p, .3, v0); if (dist(w.p, v0) < v * dt * .4) w.q += dt; else w.q = Math.max(0, w.q - dt);
-    const y = M.altura(w.p.x, w.p.z); w.y = w.y === undefined || Math.abs(w.y - y) > 1 ? y : mez(w.y, y, Math.min(1, dt * 10)); w.a.root.position.set(w.p.x, w.y, w.p.z); w.a.root.rotation.y = w.cara; const lejos = d > 45; w.sal = (w.sal || 0) + dt; if (!lejos || w.sal > .07) { w.a.poner('walk', v / 1.42); w.a.paso(w.sal); w.sal = 0; if (w.u) { if (M.sol < .85) cubrir(w.a, w.u); else w.u.visible = false; } } M.huellas.poner(w.p.x, w.y, w.p.z, 1.0);
-  }
-  for (const b of palomas) { const d = Math.hypot(b.h.x - c.x, b.h.z - c.z); b.a.root.visible = d < 60; if (d >= 60) continue; if (!b.vu && dist(b.p, J.p) < 3.2) { b.vu = 3 + Math.random() * 3; b.d = hacia(J.p, b.p) + (Math.random() - .5); }
-    if (b.vu > 0) { b.vu -= dt; const s = b.vu > 1.4; b.p.x += Math.sin(b.d) * 5 * dt * (s ? 1 : .3); b.p.z += Math.cos(b.d) * 5 * dt * (s ? 1 : .3); b.y = s ? Math.min(7, b.y + dt * 4) : Math.max(0, b.y - dt * 5); b.a.root.rotation.y = b.d; b.a.root.updateMatrixWorld(true); const f = Math.sin(M.t * 30 + b.f) * 1.1; b.a.torcer('L_UpperArm', [0, 0, 1], f, true); b.a.torcer('R_UpperArm', [0, 0, 1], -f, true); if (b.vu <= 0) { b.vu = 0; b.y = 0; for (const h of ['L_UpperArm', 'R_UpperArm']) b.a.h[h]?.quaternion.copy(b.a.rep[h]); if (dist(b.p, b.h) > 20) b.p.copy(b.h); } } b.a.root.position.set(b.p.x, M.altura(b.p.x, b.p.z) + b.y, b.p.z); b.a.root.rotation.x = b.vu ? 0 : Math.max(0, Math.sin(M.t * 2.2 + b.f) - .75) * 2.4; }
 }
 
 // ——— cámara al hombro ———
@@ -149,10 +134,10 @@ function ambienteCiudad(dt) { relR -= dt; if (relR < 0 && M.sol < .4) { relR = 1
 const TOMAS = [[[-172, 2.2, -78], [-160, 2.6, -36], [-104, 5, -50]], [[-262, 2, -287.4], [-248, 2.4, -287], [-236, 7, -312]], [[-150, 3, -282], [-164, 5, -268], [-203, 12, -314]], [[-70, 32, 60], [-10, 40, 70], [260, 60, -80]]];
 function cuadro(ms) {
   const cru = (ms - antes) / 1000, dt = Math.min(.05, cru); antes = ms; requestAnimationFrame(cuadro); if (document.visibilityState !== 'visible') return; M.fluidez(cru); M.huellas.limpiar();
-  if (!empezo) { inicio += dt; const T = TOMAS[Math.floor(inicio / 11) % TOMAS.length], k = suave((inicio % 11) / 11) * .8 + .1, c = M.cam; const at = (a, b) => a.map((v, i) => mez(v, b[i], k)), p = at(T[0], T[1]); const abs = T[0][1] > 20 ? 0 : M.altura(p[0], p[2]); c.position.set(p[0], p[1] + abs, p[2]); c.lookAt(T[2][0], T[2][1] + (abs || 0), T[2][2]); c.fov = innerWidth < innerHeight ? 72 : 52; c.updateProjectionMatrix(); c.updateMatrixWorld(); foco.set(p[0], 0, p[2]); J.a.root.visible = J.par.visible = M.bici.visible = false; vida(dt, foco); H.paso(dt); E.adornos(dt); }
+  if (!empezo) { inicio += dt; const T = TOMAS[Math.floor(inicio / 11) % TOMAS.length], k = suave((inicio % 11) / 11) * .8 + .1, c = M.cam; const at = (a, b) => a.map((v, i) => mez(v, b[i], k)), p = at(T[0], T[1]); const abs = T[0][1] > 20 ? 0 : M.altura(p[0], p[2]); c.position.set(p[0], p[1] + abs, p[2]); c.lookAt(T[2][0], T[2][1] + (abs || 0), T[2][2]); c.fov = innerWidth < innerHeight ? 72 : 52; c.updateProjectionMatrix(); c.updateMatrixWorld(); foco.set(p[0], 0, p[2]); J.a.root.visible = J.par.visible = M.bici.visible = false; vida.paso(dt, foco, J.p); H.paso(dt); E.adornos(dt); }
   else if (pausa) { M.huellas.listo(); return; }
-  else { if (!dialogo && !fundiendo && !mapa) { andar(dt); E.paso(dt); } else if (dialogo) { J.a.poner('idle'); J.a.root.rotation.y = J.cara = gira(J.cara, hablando ? hacia(J.p, hablando.p) : J.cara, dt * 6); J.a.paso(dt); if (M.sol < .85) cubrir(J.a, J.par); M.bici.visible = false; M.huellas.poner(J.p.x, J.y, J.p.z, 1.1); } M.jug = J.p; camara(dt); vida(dt, J.p); H.paso(dt); E.adornos(dt); foco.copy(J.p); foco.y = J.y; if ((relT -= dt) <= 0) { relT = .08; tablero(); } }
-  M.huellas.listo(); M.enC = null; ambienteCiudad(dt); M.paso(dt, foco); M.dibujar(); if (!M.primero) { M.primero = 1; $('carga').hidden = true; $('listo').hidden = false; document.body.classList.add('vivo'); }
+  else { if (!dialogo && !fundiendo && !mapa) { andar(dt); E.paso(dt); } else if (dialogo) { J.a.poner('idle'); J.a.root.rotation.y = J.cara = gira(J.cara, hablando ? hacia(J.p, hablando.p) : J.cara, dt * 6); J.a.paso(dt); if (M.sol < .85) cubrir(J.a, J.par); M.bici.visible = false; M.huellas.poner(J.p.x, J.y, J.p.z, 1.1); } M.jug = J.p; camara(dt); vida.paso(dt, J.p, J.p); H.paso(dt); E.adornos(dt); foco.copy(J.p); foco.y = J.y; if ((relT -= dt) <= 0) { relT = .08; tablero(); } }
+  M.huellas.listo(); ambienteCiudad(dt); M.paso(dt, foco); M.dibujar(); if (!M.primero) { M.primero = 1; $('carga').hidden = true; $('listo').hidden = false; document.body.classList.add('vivo'); }
 }
 const foco = V(-130, -60);
 
@@ -168,8 +153,8 @@ window.claude?.hot?.snapshot?.(() => (empezo ? { S, p: [J.p.x, J.p.z] } : null))
 
 try {
   M = await crearMundo(L, CAL, (f, t) => { $('barra').style.transform = `scaleX(${f})`; if (t) $('paso').textContent = t; }, [() => recursosGente(['Delivery_Male_01', 'Dog_GermanShepard_01', 'Donkey_Grey_01', 'Bird_Sparrow_01', 'Police_Male_03', ...CARAS])]);
-  M.clase = clase; M.huellas = new Huellas(M.esc, 96); const fr = new THREE.Frustum(), mt = new THREE.Matrix4(), bo = new THREE.Sphere(new THREE.Vector3(), 1.2); M.enCuadro = (x, z) => { if (!M.enC) { fr.setFromProjectionMatrix(mt.multiplyMatrices(M.cam.projectionMatrix, M.cam.matrixWorldInverse)); M.enC = 1; } bo.center.set(x, M.altura(x, z) + 1, z); return fr.intersectsSphere(bo); };
-  E = new Espantos(M, J); H = new Historia(M, G); E.alCaer = e => { S.plata += e.T.plata; if (e.T.plata) son('plata'); H.cae(e); }; M.carros.alPitar = () => son('pito', .7); J.a = new Actor('Delivery_Male_01'); J.par = paraguas('#17305e', 1.06); M.bici = bici(); M.esc.add(J.a.root, J.par, M.bici); anidar(); gentio();
+  M.clase = clase; M.huellas = new Huellas(M.esc, 96);
+  E = new Espantos(M, J); H = new Historia(M, G); E.alCaer = e => { S.plata += e.T.plata; if (e.T.plata) son('plata'); H.cae(e); }; M.carros.alPitar = () => son('pito', .7); J.a = new Actor('Delivery_Male_01'); J.par = paraguas('#17305e', 1.06); M.bici = bici(); M.esc.add(J.a.root, J.par, M.bici); anidar(); vida = new Vida(M, [6, 11, 18][CAL], [[LUG.parque[0], LUG.parque[1], [3, 5, 8][CAL]], [LUG.parque[0] + 128, LUG.parque[1] - 72, [2, 4, 8][CAL]]]);
   base = document.createElement('canvas'); base.width = base.height = 1400; base.getContext('2d').drawImage(M.ent, (836) / 3072 * M.ent.width, 836 / 3072 * M.ent.height, 1400 / 3072 * M.ent.width, 1400 / 3072 * M.ent.height, 0, 0, 1400, 1400); { const g = base.getContext('2d'); g.fillStyle = '#fff'; g.globalCompositeOperation = 'soft-light'; g.fillRect(0, 0, 1400, 1400); }
   const pa = leerPartida(); M.clima(.72, true); if (pa) { S = { ...S, ...pa }; $('continuar').hidden = false; $('continuar').onclick = () => empezar(pa); $('jugar').textContent = 'Empezar de nuevo'; $('jugar').classList.add('flojo'); } H.alinear(); $('jugar').onclick = () => empezar(null); $('pasear').onclick = () => { paseo = true; empezar({ ...nueva(), gano: true, etapa: 3, bombillas: [0, 1, 2, 3, 4, 5, 6, 7] }); };
   M.ver = window.__juego = { M, E, H, J, G, S: () => S, empezar, accion, teclas, yaw: v => (yaw = v), incl: v => (incl = v), clase, via, edificado, camara, cuadro, THREE }; requestAnimationFrame(t => { antes = t; cuadro(t); });

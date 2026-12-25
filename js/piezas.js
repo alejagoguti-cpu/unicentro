@@ -70,8 +70,10 @@ export class Racimo {
   }
   paso(c, d, cf, alPoner) {
     const X = this.X, A = this.A, n = this.m.map(() => 0), dl = Math.hypot(d.x, d.z) || 1, mx = this.L.at(-1);
-    for (let i = 0; i < this.n; i++) { const x = X[i * 3] - c.x, z = X[i * 3 + 2] - c.z, r = Math.hypot(x, z); if (r > mx || r > 9 + this.alto && (x * d.x + z * d.z) / (r * dl) < cf) continue; let l = 0; while (r > this.L[l]) l++; const M = this.m[l]; if (n[l] >= M.instanceMatrix.count) continue; M.instanceMatrix.array.set(A.subarray(i * 16, i * 16 + 16), n[l] * 16); alPoner?.(M, n[l], i); n[l]++; }
+    for (let i = 0; i < this.n; i++) { const x = X[i * 3] - c.x, z = X[i * 3 + 2] - c.z, rh = Math.hypot(x, z), r = Math.hypot(rh, Math.max(0, c.y - X[i * 3 + 1] - 8)) / LOD.f; if (r > mx || rh > 9 + this.alto && (x * d.x + z * d.z) / (rh * dl) < cf) continue; let l = 0; while (r > this.L[l]) l++; const M = this.m[l]; if (n[l] >= M.instanceMatrix.count) continue; M.instanceMatrix.array.set(A.subarray(i * 16, i * 16 + 16), n[l] * 16); alPoner?.(M, n[l], i); n[l]++; }
     this.m.forEach((M, l) => { M.count = n[l]; M.visible = n[l] > 0; if (n[l]) { M.instanceMatrix.clearUpdateRanges(); M.instanceMatrix.addUpdateRange(0, n[l] * 16); M.instanceMatrix.needsUpdate = true; } });
   }
 }
-export const mirada = (cam, d) => { cam.getWorldDirection(d); return Math.cos(Math.min(1.5, cam.fov * cam.aspect * Math.PI / 360 + .3)); };
+export const LOD = { f: 1 }; // >1 muestra el detalle más lejos (cámara con más aumento, imagen grande)
+// coseno del ángulo horizontal que alcanza a ver la cámara; mirando muy hacia abajo ve todo alrededor
+export const mirada = (cam, d, ex = .3) => { cam.getWorldDirection(d); const v = cam.fov * Math.PI / 360, h = Math.atan(Math.tan(v) * cam.aspect), p = Math.abs(Math.asin(Math.max(-1, Math.min(1, d.y)))) + v; if (p > 1.5) return -2; return Math.cos(Math.min(3.1, Math.atan(Math.tan(h) * 1.08 / Math.cos(p)) + ex)); };

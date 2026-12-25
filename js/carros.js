@@ -1,5 +1,6 @@
 // Carros reales del barrio: los parqueados salen de la fotografía aérea (posición, tamaño y color); los demás circulan por la malla vial.
 import * as THREE from 'three';
+import { mirada, LOD } from './piezas.js';
 import { U, HI, parchar } from './luz.js';
 import { caja, json, imagen, Capas } from './datos.js';
 import { terreno, via, clase } from './suelo.js';
@@ -111,6 +112,7 @@ export class Carros {
     } return null;
   }
   mover(dt, c, jug) {
+    if (this.quieto) { this.V.length = 0; this.sem = false; return; }
     const V = this.V; while (V.length < this.nv) { const e = this.sembrar(c, this.sem); if (!e) break; V.push(e); } this.sem = true;
     for (let i = V.length - 1; i >= 0; i--) {
       const e = V[i], fx = Math.sin(e.ang), fz = Math.cos(e.ang); let vm = e.vm; e.pito = Math.max(0, (e.pito || 0) - dt);
@@ -134,10 +136,10 @@ export class Carros {
     if (e.taxi && r < 130 && n.t < 60) { const k = this._k ||= new THREE.Matrix4(); k.makeTranslation(0, e.h + .055, -.1); k.premultiply(e.m); this.tx.setMatrixAt(n.t++, k); }
   }
   paso(cam, dt, forzar, jug) {
-    const c = cam.position, d = this._d ||= new V3(); if (dt > 0) this.mover(Math.min(dt, .1), c, jug); cam.getWorldDirection(d); const an = Math.atan2(d.x, d.z), da = Math.abs(((an - this.u[2] + 9.4248) % 6.2832) - 3.1416), dl = Math.hypot(d.x, d.z) || 1, cf = Math.cos(Math.min(1.5, cam.fov * cam.aspect * Math.PI / 360 + .3));
-    if (forzar || Math.hypot(c.x - this.u[0], c.z - this.u[1]) > 2 || da > .1 || !this.n0) { this.u = [c.x, c.z, an]; const n = this.m.map(() => [0, 0, 0]); n.s = n.p = n.t = 0; const L = []; for (const e of this.P) { const x = e.x - c.x, z = e.z - c.z, r = Math.hypot(x, z); if (r > this.D[2] || r > 14 && (x * d.x + z * d.z) / (r * dl) < cf) continue; L.push([r, e]); } L.sort((a, b) => a[0] - b[0]); for (const [r, e] of L) this.poner(e, r, n); this.n0 = n; this.todo = true; }
+    const c = cam.position, d = this._d ||= new V3(); if (dt > 0) this.mover(Math.min(dt, .1), c, jug); const cf = mirada(cam, d), an = Math.atan2(d.x, d.z), da = Math.abs(((an - this.u[2] + 9.4248) % 6.2832) - 3.1416), dl = Math.hypot(d.x, d.z) || 1;
+    if (forzar || Math.hypot(c.x - this.u[0], c.z - this.u[1]) > 2 || da > .1 || !this.n0) { this.u = [c.x, c.z, an]; const n = this.m.map(() => [0, 0, 0]); n.s = n.p = n.t = 0; const L = []; for (const e of this.P) { const x = e.x - c.x, z = e.z - c.z, rh = Math.hypot(x, z), r = Math.hypot(rh, Math.max(0, c.y - e.y - 8)) / LOD.f; if (r > this.D[2] || rh > 14 && (x * d.x + z * d.z) / (rh * dl) < cf) continue; L.push([r, e]); } L.sort((a, b) => a[0] - b[0]); for (const [r, e] of L) this.poner(e, r, n); this.n0 = n; this.todo = true; }
     const n = this.n0.map(q => [...q]); n.s = this.n0.s; n.p = this.n0.p; n.t = this.n0.t; let g = 0; const A = this.lA.array, Bb = this.lB.array;
-    for (const e of this.V) { const x = e.x - c.x, z = e.z - c.z, r = Math.hypot(x, z); if (r > 14 && (x * d.x + z * d.z) / (r * dl) < cf) continue; this.poner(e, r, n);
+    for (const e of this.V) { const x = e.x - c.x, z = e.z - c.z, r = Math.hypot(x, z); if (r > 14 && (x * d.x + z * d.z) / (r * dl) < cf) continue; this.poner(e, Math.hypot(r, Math.max(0, c.y - e.y - 8)) / LOD.f, n);
       const fx = Math.sin(e.ang), fz = Math.cos(e.ang), al = -(x * fx + z * fz) / (r || 1), D = this.r.M[e.j].dim; for (const s of [-1, 1]) { if (g > 396) break; const de = al > 0, zz = (de ? 1 : -1) * D[2] * .485, xx = s * D[0] * .34, yy = e.y + (D[1] > 2 ? .85 : .66), k = g * 4; A[k] = e.x + fx * zz + fz * xx; A[k + 1] = yy; A[k + 2] = e.z + fz * zz - fx * xx; A[k + 3] = de ? .42 : .26; const I = de ? 1.5 * Math.max(0, al) ** 1.5 : (e.luz & 2 ? 1.3 : .5) * Math.max(0, -al); Bb[k] = 1; Bb[k + 1] = de ? .86 : .05; Bb[k + 2] = de ? .62 : .03; Bb[k + 3] = I * (.55 + .9 * U.uNoche.value); g++; } }
     this.gl.instanceCount = g; this.lA.needsUpdate = this.lB.needsUpdate = true;
     const todo = this.todo || this.V.length; this.m.forEach((q, j) => q.forEach((M, l) => { const k = n[j][l], antes = M.count; M.count = k; if (!k || !todo) return; const i0 = this.todo ? 0 : this.n0[j][l]; if (i0 >= k && antes === k) return; for (const [at, w] of [[M.instanceMatrix, 16], [M.geometry.attributes.iA, 4], [M.geometry.attributes.iP, 4]]) { at.clearUpdateRanges(); at.addUpdateRange(i0 * w, (k - i0) * w); at.needsUpdate = true; } }));

@@ -5,7 +5,7 @@ import { datos } from './datos.js';
 
 const NT = 227, PT = 8, T0 = -904;
 let ter, sdf, cls, alt, nAlt;
-export const suelo = { A0: 0 };
+export const suelo = { A0: 0, alturas: () => ({ alt, n: nAlt }) };
 
 function terBi(x, z) { // bicúbico suave (Catmull-Rom) para que no se vean facetas
   const u = Math.min(Math.max((x - T0) / PT, 1), NT - 2.001), v = Math.min(Math.max((z - T0) / PT, 1), NT - 2.001), i = u | 0, j = v | 0, a = u - i, b = v - j;

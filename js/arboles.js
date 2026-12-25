@@ -1,5 +1,6 @@
 // Árboles del censo de Bogotá: racimos de hojas fotografiadas sobre troncos escaneados; a lo lejos, estampas horneadas al cargar.
 import * as THREE from 'three';
+import { mirada, LOD } from './piezas.js';
 import { U, HI, parchar } from './luz.js';
 import { caja, json, imagen, Capas } from './datos.js';
 import { terreno, piso, clase } from './suelo.js';
@@ -127,10 +128,10 @@ export class Bosque {
   // troncos cercanos para choques: llama f(x, z, radio)
   troncos(x, z, f) { const a = Math.floor(x / 8), b = Math.floor(z / 8); for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const l = this.malla.get((a + i) * 4096 + b + j); if (l) for (const q of l) if (this.h[q] > 2.4) f(this.x[q], this.z[q], Math.min(.5, .1 + this.h[q] * .016)); } }
   paso(cam, forzar) {
-    const c = cam.position, d = this._d ||= new V3(); cam.getWorldDirection(d); const an = Math.atan2(d.x, d.z), da = Math.abs(((an - this.u[2] + 9.4248) % 6.2832) - 3.1416); if (!forzar && Math.hypot(c.x - this.u[0], c.z - this.u[1]) < 3 && da < .12) return; this.u = [c.x, c.z, an];
-    const D = this.D, n = [new Int32Array(JUEGOS.length), new Int32Array(JUEGOS.length)], o = this._o ||= new THREE.Object3D(), k = this._k ||= new THREE.Color(), cf = Math.cos(Math.min(1.5, cam.fov * cam.aspect * Math.PI / 360 + .35)), dl = Math.hypot(d.x, d.z) || 1; let e = 0; const A = this.eA.array, B = this.eB.array;
+    const c = cam.position, d = this._d ||= new V3(); const cf = mirada(cam, d, .35), an = Math.atan2(d.x, d.z), da = Math.abs(((an - this.u[2] + 9.4248) % 6.2832) - 3.1416); if (!forzar && Math.hypot(c.x - this.u[0], c.z - this.u[1]) < 3 && da < .12) return; this.u = [c.x, c.z, an];
+    const D = this.D, n = [new Int32Array(JUEGOS.length), new Int32Array(JUEGOS.length)], o = this._o ||= new THREE.Object3D(), k = this._k ||= new THREE.Color(), dl = Math.hypot(d.x, d.z) || 1; let e = 0; const A = this.eA.array, B = this.eB.array;
     for (let i = 0; i < this.N; i++) {
-      const x = this.x[i] - c.x, z = this.z[i] - c.z, r = Math.hypot(x, z), h = this.h[i]; if (r > D[2] || h < 1.5 && r > 160) continue; if (r > 26 && (x * d.x + z * d.z) / (r * dl) < cf) continue; const g = this.g[i], q = r / Math.max(.6, Math.min(1.35, h / 8)); let l = q < D[0] ? 0 : q < D[1] ? 1 : 2;
+      const x = this.x[i] - c.x, z = this.z[i] - c.z, rh = Math.hypot(x, z), h = this.h[i]; if (rh > D[2] || h < 1.5 && rh > 160) continue; if (rh > 26 && (x * d.x + z * d.z) / (rh * dl) < cf) continue; const r = Math.hypot(rh, Math.max(0, c.y - this.y[i] - 10)) / LOD.f; const g = this.g[i], q = r / Math.max(.6, Math.min(1.35, h / 8)); let l = q < D[0] ? 0 : q < D[1] ? 1 : 2;
       if (l < 2 && n[l][g] >= this.m[l][g].instanceMatrix.count) l = n[1][g] < this.m[1][g].instanceMatrix.count ? 1 : 2;
       if (l < 2) { const M = this.m[l][g], s = this.sd[i], w = h * RX[g] * (.88 + .3 * s); o.position.set(this.x[i], this.y[i], this.z[i]); o.rotation.set(0, s * 40, 0); o.scale.set(w, h, w); o.updateMatrix(); M.setMatrixAt(n[l][g], o.matrix); const v = .84 + .34 * ((s * 31) % 1), t = ((s * 57) % 1 - .5) * .16; k.setRGB(v * (1 + t), v, v * (1 - t * .5)); M.setColorAt(n[l][g]++, k); }
       else if (e < this.nl) { const m = this.r.med[g]; A[e * 4] = this.x[i]; A[e * 4 + 1] = this.y[i]; A[e * 4 + 2] = this.z[i]; A[e * 4 + 3] = h; B[e * 4] = m[0] * RX[g]; B[e * 4 + 1] = m[1]; B[e * 4 + 2] = g; B[e * 4 + 3] = this.sd[i] * 6.2832; e++; }

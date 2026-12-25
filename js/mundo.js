@@ -4,13 +4,14 @@ import * as D from './datos.js';
 import { U } from './luz.js';
 import { crearSuelo, terreno, piso, clase, via, edificado } from './suelo.js';
 import { crearEdificios, muros } from './edificios.js';
-import { Cielo, Lluvia } from './cielo.js';
+import { Cielo, Lluvia, solEn } from './cielo.js';
 import { Acabado } from './post.js';
 import { recursosArboles, Bosque } from './arboles.js';
 import { recursosCarros, Carros } from './carros.js';
 import { recursosCalle, Calle } from './calle.js';
 import { recursosSitios, Sitios } from './sitios.js';
 import { recursosLejos, Lejos } from './lejos.js';
+import { SombraLejana } from './sombra.js';
 
 export { terreno, piso, clase, via, edificado, muros };
 const Z = 'z/34/', PESO = 35.4e6;
@@ -49,6 +50,9 @@ export async function crearMundo(lienzo, cal, avance, extra = []) {
 
   // ——— clima ———
   M.clima = (k, ya) => { M.meta = k; if (ya) { M.sol = k; cielo.poner(k); } };
+  // hora y fecha: posición real del sol en Bogotá
+  const lejana = new SombraLejana(r, bosque); M.fecha = new Date(2026, 1, 20); M.h = 9.5;
+  M.hora = (h, fecha) => { if (fecha) M.fecha = fecha; M.h = h; const s = M.sols = solEn(M.fecha, h); cielo.hora(s.dir, s.el); cielo.poner(M.sol); lejana.poner(s.dir); A.U.uExp.value = 2.3 + (cielo.exp - 2.3) * M.sol; U.uSolOn.value = cielo.sol.castShadow ? 1 : 0; };
   // ——— piso y choques ———
   M.altura = (x, z) => piso(x, z) + sitios.altura(x, z);
   const caja = (p, r_, x, z, a, mw, md) => { const dx = p.x - x, dz = p.z - z, c = Math.cos(a), s = Math.sin(a); let u = dx * c - dz * s, v = dx * s + dz * c; const pu = mw + r_ - Math.abs(u), pv = md + r_ - Math.abs(v); if (pu <= 0 || pv <= 0) return; if (pu < pv) u += u < 0 ? -pu : pu; else v += v < 0 ? -pv : pv; p.x = x + u * c + v * s; p.z = z - u * s + v * c; }, circ = (p, r_, x, z, q) => { const dx = p.x - x, dz = p.z - z, m = q + r_, d = Math.hypot(dx, dz); if (d < m && d > 1e-5) { p.x = x + dx / d * m; p.z = z + dz / d * m; } };
@@ -74,9 +78,14 @@ export async function crearMundo(lienzo, cal, avance, extra = []) {
 
   // ——— cuadro ———
   M.paso = (dt, foco) => {
-    M.t += dt; U.uT.value = M.t; if (M.meta !== null && Math.abs(M.meta - M.sol) > .004) { M._c = (M._c || 0) + dt; if (M._c > .28) { const p = Math.min(M._c * .05, Math.abs(M.meta - M.sol)); M.sol += Math.sign(M.meta - M.sol) * p; M._c = 0; cielo.poner(M.sol); } }
-    cielo.paso(cam, foco); bosque.paso(cam); carros.paso(cam, dt, false, M.jug); calle.paso(cam, r.domElement.height); sitios.paso(cam); llu.paso(cam); A.U.uT.value = M.t; if (A.U.uLluvia) A.U.uLluvia.value = U.uLluvia.value;
+    M.foco = foco; M.t += dt; U.uT.value = M.t; if (M.meta !== null && Math.abs(M.meta - M.sol) > .004) { M._c = (M._c || 0) + dt; if (M._c > .28) { const p = Math.min(M._c * .05, Math.abs(M.meta - M.sol)); M.sol += Math.sign(M.meta - M.sol) * p; M._c = 0; cielo.poner(M.sol); } }
+    U.uSolOn.value = cielo.sol.castShadow ? 1 : 0;
+    cielo.paso(cam, foco); if (cielo.sol.castShadow) { const s = cielo.sol; s.updateMatrixWorld(); s.shadow.updateMatrices(s); U.uSolM.value.multiplyMatrices(s.shadow.camera.projectionMatrix, s.shadow.camera.matrixWorldInverse); } bosque.paso(cam); carros.paso(cam, dt, false, M.jug); calle.paso(cam, r.domElement.height); sitios.paso(cam); llu.paso(cam); A.U.uT.value = M.t; if (A.U.uLluvia) A.U.uLluvia.value = U.uLluvia.value;
   };
-  M.dibujar = () => { r.info.reset(); A.dibujar(esc, cam); };
+  const hal = (i, b) => { let f = 1, q = 0; while (i) { f /= b; q += f * (i % b); i = i / b | 0; } return q; }, dir0 = new THREE.Vector3(), ej = new THREE.Vector3();
+  M.dibujar = (k = 0) => { // k: número de muestra de una imagen quieta (0 = cuadro normal)
+    r.info.reset(); if (!k) return A.dibujar(esc, cam); const w = r.domElement.width, h = r.domElement.height; cam.setViewOffset(w, h, hal(k, 2) - .5, hal(k, 3) - .5, w, h); if (cielo.sol.castShadow) { dir0.copy(cielo.dir); const a = hal(k, 5) * 6.283, q = Math.sqrt(hal(k, 7)) * .0085; ej.set(Math.cos(a) * q, Math.sin(a * 1.7) * q, Math.sin(a) * q); cielo.dir.add(ej).normalize(); cielo.paso(cam, M.foco); const s = cielo.sol; s.updateMatrixWorld(); }
+    A.dibujar(esc, cam, k); cam.clearViewOffset(); if (cielo.sol.castShadow) cielo.dir.copy(dir0);
+  };
   return M;
 }

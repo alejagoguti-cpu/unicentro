@@ -4,6 +4,13 @@ Modelo 3D navegable del barrio de Unicentro, en Bogotá, con el Hotel Estelar La
 
 Se abre en el navegador, sin instalar nada: **https://alejagoguti-cpu.github.io/unicentro/**
 
+- **Volar**: arrastre para girar, clic derecho o dos dedos para desplazar, rueda para acercar, doble clic para ir a un punto.
+- **Caminar**: W A S D o flechas; Shift para ir más rápido.
+- **Sol**: el arco de abajo a la izquierda usa la posición real del sol en Bogotá para la fecha y la hora elegidas.
+- **Imagen**: guarda la vista actual en alta calidad.
+
+El mismo barrio es también el escenario de un juego, en `juego.html`.
+
 ## De dónde salen los datos
 
 - Ortofotos 2014, 2017 y 2020, construcciones, lotes, vías, andenes, relieve, placas domiciliarias y mobiliario: IDECA, Catastro Distrital, EAAB y FAC (Mapas Bogotá).

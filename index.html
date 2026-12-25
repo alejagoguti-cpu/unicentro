@@ -2,71 +2,54 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<title>Aguacero — Unicentro, Bogotá</title>
-<meta name="claude:search" content="Aguacero es un juego 3D realista de aventura en tercera persona sobre el barrio real de Unicentro, en Bogotá: el centro comercial, el Hotel La Fontana, la carrera 15 y la calle 127 con edificios, árboles, vías y direcciones de los datos abiertos de la ciudad. Se recorre a pie o en bicicleta y se pelea con un paraguas contra espantos de la tradición colombiana.">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#0d1310">
+<title>Hotel La Fontana y su contexto, Bogotá</title>
+<meta name="claude:search" content="Modelo 3D realista del Hotel Estelar La Fontana y de todo su entorno en Bogotá: la calle 127, la carrera 15, el centro comercial Unicentro, los edificios vecinos, los andenes y los árboles. Se recorre volando o a pie desde el navegador, con vistas fijas y con la posición real del sol según la fecha y la hora.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#e9edee">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;600;700;800&display=swap">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..700&display=swap">
+<link rel="stylesheet" href="visor.css">
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
 </script>
 </head>
 <body>
-<canvas id="juego" tabindex="-1" aria-label="Vista del barrio"></canvas>
-
-<div id="tablero" hidden>
-  <div id="estado">
-    <div class="tira"><i id="vida"></i></div>
-    <div class="tira baja"><i id="aguante"></i></div>
-    <p><b id="plata">0</b> lucas<span></span><b id="aromas">3</b> aromáticas</p>
-    <div id="tunjos" aria-label="Tunjos recuperados"><i></i><i></i><i></i></div>
-  </div>
-  <div id="encargo"><p id="meta"></p><b id="lejos"></b></div>
-  <canvas id="mapita" width="240" height="240" role="button" aria-label="Abrir el mapa"></canvas>
-  <div id="donde"><div id="sitio"></div><div id="placa" hidden><b id="pvia"></b><span id="pnum"></span></div></div>
-  <div id="jefe" hidden><p id="njefe"></p><div class="tira"><i id="vjefe"></i></div></div>
-  <button id="usar" hidden><kbd>F</kbd><span id="tusar"></span></button>
-  <div id="aviso" role="status"></div>
-  <button id="menu" aria-label="Pausa"><i></i><i></i></button>
+<canvas id="vista" tabindex="0" aria-label="Vista 3D del hotel y su entorno"></canvas>
+<div id="plano"><canvas id="lineas" aria-hidden="true"></canvas>
+  <div id="carga"><h1>Hotel La Fontana</h1><p>Calle 127 con carrera 15, Bogotá</p><div class="hilo"><i id="barra"></i></div><p id="paso" role="status">Trayendo el barrio</p><button id="otra" hidden>Volver a intentar</button></div>
 </div>
 
-<div id="tactil" hidden>
-  <div id="palanca"><i></i></div>
-  <div id="botones">
-    <button data-a="bici">Bici</button><button data-a="chiflar">Chiflar</button><button data-a="agua">Aromática</button>
-    <button data-a="tapar">Cubrir</button><button data-a="fuerte">Fuerte</button><button data-a="esquiva">Esquivar</button><button data-a="golpe" class="g">Golpe</button>
-  </div>
+<header id="rotulo" hidden><b>Hotel La Fontana</b><span id="lugar">Calle 127 con carrera 15, Bogotá</span></header>
+
+<nav id="modo" hidden aria-label="Forma de recorrer">
+  <button data-modo="vuelo" aria-pressed="true">Volar</button><button data-modo="pie" aria-pressed="false">Caminar</button>
+</nav>
+<div id="lado" hidden>
+  <button id="bGente" aria-pressed="true">Gente</button><button id="bFoto">Imagen</button><button id="bMas" aria-expanded="false" aria-controls="mas">Más</button>
 </div>
 
-<div id="dialogo" hidden><p id="quien"></p><p id="linea"></p><div id="opciones"></div></div>
+<section id="sol" hidden aria-label="Sol según fecha y hora">
+  <canvas id="arco" width="520" height="190"></canvas>
+  <input id="hora" type="range" min="5.5" max="19.5" step="0.05" value="9.5" aria-label="Hora del día">
+  <div class="pie"><output id="reloj">9:30</output><select id="fecha" aria-label="Fecha"><option value="hoy">Hoy</option><option value="2-20">20 de marzo</option><option value="5-21">21 de junio</option><option value="8-22">22 de septiembre</option><option value="11-21">21 de diciembre</option></select></div>
+</section>
+<nav id="vistas" hidden aria-label="Vistas"></nav>
+<div id="palanca" hidden><i></i></div>
+<div id="aviso" role="status"></div>
 
-<main id="inicio" class="capa">
-  <div class="letrero"><h1>Aguacero</h1><p>Unicentro <span>Bogotá</span></p></div>
-  <p class="cuento">Lleva tres noches lloviendo sobre la 15. Alguien sacó los tres tunjos de oro que tenían quieta la laguna, y los espantos salieron a caminar por el barrio.</p>
-  <div id="carga"><div class="tira"><i id="barra"></i></div><p id="paso">Trayendo el barrio</p><button id="otra" hidden>Volver a intentar</button></div>
-  <div id="listo" hidden>
-    <div class="fila"><button id="continuar" class="si" hidden>Continuar</button><button id="jugar" class="si">Jugar</button><button id="pasear" class="flojo">Solo pasear</button></div>
-    <p class="teclas">WASD para caminar, arrastre para mirar, clic para golpear. <b>B</b> bicicleta, <b>F</b> hablar, <b>M</b> mapa, <b>Espacio</b> esquivar, <b>Shift</b> cubrirse con el paraguas, <b>E</b> chiflar, <b>Q</b> aromática.</p>
-  </div>
-  <details><summary>De dónde sale el barrio</summary><div>
-    <p>Ortofotos 2014, 2017 y 2020, construcciones, vías, andenes, relieve, placas y mobiliario: IDECA, Catastro Distrital, EAAB y FAC (Mapas Bogotá). Árboles: Censo del Arbolado Urbano, Jardín Botánico de Bogotá. Cerros: AWS Terrain Tiles.</p>
-    <p>Fachadas: fotos de Bogotá de colaboradores de Panoramax (CC BY-SA 4.0), Open Images (CC BY 2.0) y Wikimedia Commons: Felipe Restrepo Acosta (CC BY-SA 3.0), VivianaGarcia010 (CC BY-SA 4.0) y Yuriy Shapiro (CC BY 3.0). El Hotel La Fontana está rehecho a partir de fotos propias. Salvo Unicentro y el hotel, no toda casa lleva su propia fachada.</p>
-    <p>Personas y animales: Microsoft Rocketbox (MIT). Vehículos y objetos en Sketchfab (CC BY): goooddenis, creativelion, David_Holiday, comrade1280, ProPolyModels, vic.salas, ostapblendercg, albentan2012 y MrUnityCreations. Cielos, troncos y materiales: Poly Haven y ambientCG (CC0).</p>
-    <p>La historia, los personajes y los locales con aviso inventado son ficción. Este juego no tiene relación con Unicentro ni con el hotel.</p>
-  </div></details>
-</main>
-
-<div id="pausa" class="capa" hidden>
-  <h2>Pausa</h2>
-  <div class="fila"><button id="seguir" class="si">Seguir</button><button id="callar" class="flojo">Silenciar</button><button id="borrar" class="flojo">Empezar de nuevo</button></div>
-  <p id="seguro" hidden>Se borra la partida guardada. Toque otra vez para confirmar.</p>
-  <div class="cal"><p>Calidad de imagen</p><div class="fila"><button data-cal="0">Ligera</button><button data-cal="1">Media</button><button data-cal="2">Alta</button></div></div>
-</div>
-
-<div id="mapa" hidden><canvas id="lienzo"></canvas><p>Toque el mapa o presione M para cerrar</p></div>
-<div id="telon"></div>
-<script type="module" src="js/juego.js"></script>
+<aside id="mas" hidden>
+  <div class="fila"><h2>Más</h2><button id="cerrar" aria-label="Cerrar">Cerrar</button></div>
+  <h3>Moverse</h3>
+  <p class="raton">Volar: arrastre para girar, clic derecho o dos dedos para desplazar, rueda para acercar. Doble clic lleva la cámara a ese punto. Caminar: W A S D o flechas, Shift para ir más rápido.</p>
+  <h3>Clima</h3><div class="fila izq"><button data-clima="1" aria-pressed="true">Despejado</button><button data-clima="0" aria-pressed="false">Aguacero</button></div>
+  <h3>Calidad de imagen</h3><div class="fila izq"><button data-cal="0">Ligera</button><button data-cal="1">Media</button><button data-cal="2">Alta</button></div>
+  <h3>De dónde sale el modelo</h3>
+  <p>Volúmenes, pisos, vías, andenes, relieve y placas: Catastro Distrital, IDECA, EAAB y FAC (Mapas Bogotá), con ortofotos de 2014 y 2017. Árboles: Censo del Arbolado Urbano, Jardín Botánico de Bogotá. Cerros: AWS Terrain Tiles.</p>
+  <p>El hotel está modelado a partir de fotografías propias y de la planta de Catastro. Lo que no se ve en las fotos, como los patios y las alas de atrás, es una interpretación con el mismo lenguaje. Las medidas sirven para estudiar y presentar; para construir hace falta el levantamiento en sitio.</p>
+  <p>Fachadas del barrio: colaboradores de Panoramax (CC BY-SA 4.0), Open Images (CC BY 2.0) y Wikimedia Commons: Felipe Restrepo Acosta (CC BY-SA 3.0), VivianaGarcia010 (CC BY-SA 4.0) y Yuriy Shapiro (CC BY 3.0). Salvo los edificios modelados, son fachadas reales de Bogotá sobre el volumen de cada predio, no la fachada propia de cada uno.</p>
+  <p>Personas y animales: Microsoft Rocketbox (MIT). Vehículos y objetos en Sketchfab (CC BY): goooddenis, creativelion, David_Holiday, comrade1280, ProPolyModels, vic.salas, ostapblendercg, albentan2012 y MrUnityCreations. Cielos y materiales: Poly Haven y ambientCG (CC0).</p>
+  <p>El mismo barrio también es escenario de un juego: <a href="juego.html">Aguacero</a>.</p>
+</aside>
+<script type="module" src="js/visor.js"></script>
 </body>
 </html>
