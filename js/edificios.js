@@ -1,4 +1,5 @@
 // Edificios reales: muros con fotos de fachadas bogotanas, vidrio hundido, mugre, cubiertas, aleros y cornisas.
+import { reemplazado } from './fuera.js';
 import * as THREE from 'three';
 import { U, HI, parchar } from './luz.js';
 import { ORTO } from './suelo.js';
@@ -66,6 +67,7 @@ export function crearEdificios(tabla, escena, facTex, meta, capas, bajTex) {
   const mat = materialMuro(facTex, pt, meta.fotos.length, bajTex), sombra = new THREE.MeshDepthMaterial({ side: THREE.DoubleSide, depthPacking: THREE.RGBADepthPacking });
   // por bloques de 160 m para descartar lo que no se ve
   const B = 160, bl = new Map(); for (let i = 0; i < n; i++) { const k = Math.floor((m[0][i] / 32 + 1024) / B) * 64 + Math.floor((m[1][i] / 32 + 1024) / B); let l = bl.get(k); if (!l) bl.set(k, l = []); l.push(i); }
+  const oculto = new Uint8Array(n); for (let i = 0; i < n; i++) { const x0 = m[0][i] / 32, z0 = m[1][i] / 32, x1 = m[2][i] / 32, z1 = m[3][i] / 32, l = Math.hypot(x1 - x0, z1 - z0) || .01; if (reemplazado((x0 + x1) / 2 - (z1 - z0) / l * .2, (z0 + z1) / 2 + (x1 - x0) / l * .2)) oculto[i] = 1; }
   const rem = { teja: [], lam: [], cor: [] }, L = muros.lado; muros.malla.clear();
   for (const lista of bl.values()) {
     const c = lista.length, pos = new Float32Array(c * 12), nor = new Int8Array(c * 16), a = new Float32Array(c * 16), b = new Uint8Array(c * 16), d = new Uint8Array(c * 16), ix = new Uint32Array(c * 6), e = new Float32Array(c * 12); let v = 0;
@@ -73,12 +75,12 @@ export function crearEdificios(tabla, escena, facTex, meta, capas, bajTex) {
       const x0 = m[0][i] / 32, z0 = m[1][i] / 32, x1 = m[2][i] / 32, z1 = m[3][i] / 32, f = fi[i], fy = fr[0][f] / 50, fh = fr[1][f] / 100, l = Math.hypot(x1 - x0, z1 - z0) || .01, u0 = u[0][i] / 2048, u1 = u[1][i] / 2048, nx = (z1 - z0) / l, nz = -(x1 - x0) / l, mpu = l / Math.max(Math.abs(u1 - u0), 1e-3), es = u1 < u0 ? 0 : 1, cl = mc[0][i];
       const P = [[x0, y[0][i] / 50, z0, u0], [x1, y[1][i] / 50, z1, u1], [x0, y[2][i] / 50, z0, u0], [x1, y[3][i] / 50, z1, u1]];
       P.forEach((p, q) => { const k = v + q; pos.set([p[0], p[1], p[2]], k * 3); nor.set([nx * 127, 0, nz * 127], k * 4); a.set([p[3], (p[1] - fy) / fh, fh, mpu], k * 4); b.set([fb[0][f], fb[1][f], fb[2][f], fb[3][f]], k * 4); d.set([fb[4][f], cl, fb[5][f], es], k * 4); e.set([mub[q % 2][i] / 1024, frp[0][f] - 1, frp[1][f] / 255], k * 3); });
-      ix.set([v, v + 2, v + 1, v + 1, v + 2, v + 3], v / 4 * 6); v += 4;
+      if (!oculto[i]) ix.set([v, v + 2, v + 1, v + 1, v + 2, v + 3], v / 4 * 6); v += 4;
       const g0 = terreno(x0, z0), g1 = terreno(x1, z1); if (Math.min(y[0][i] / 50 - g0, y[1][i] / 50 - g1) < 1.7 && Math.max(Math.abs(x0), Math.abs(z0)) < HI + 20) { // muro que estorba a pie
         const ax = Math.min(x0, x1), bx = Math.max(x0, x1), az = Math.min(z0, z1), bz = Math.max(z0, z1), s = [x0, z0, x1, z1, nx, nz];
         for (let gx = Math.floor(ax / L); gx <= Math.floor(bx / L); gx++) for (let gz = Math.floor(az / L); gz <= Math.floor(bz / L); gz++) { const k = gx * 4096 + gz; let q = muros.malla.get(k); if (!q) muros.malla.set(k, q = []); q.push(s); }
       }
-      if (mc[1][i] && l > .25) (mc[1][i] === 1 ? rem.cor : mc[1][i] === 2 ? rem.teja : rem.lam).push([x0, z0, x1, z1, y[2][i] / 50, y[3][i] / 50, nx, nz, l, fb[4][f] / 255]);
+      if (mc[1][i] && l > .25 && !oculto[i]) (mc[1][i] === 1 ? rem.cor : mc[1][i] === 2 ? rem.teja : rem.lam).push([x0, z0, x1, z1, y[2][i] / 50, y[3][i] / 50, nx, nz, l, fb[4][f] / 255]);
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true)); g.setAttribute('aA', new THREE.BufferAttribute(a, 4)); g.setAttribute('aB', new THREE.BufferAttribute(b, 4)); g.setAttribute('aC', new THREE.BufferAttribute(d, 4)); g.setAttribute('aD', new THREE.BufferAttribute(e, 3)); g.setIndex(new THREE.BufferAttribute(ix, 1));
     // la fracción de planta baja viaja en 0..255
@@ -94,11 +96,12 @@ function crearCubiertas(tabla, escena) {
   while (i < N) {
     const r = [], tp = t[2][i], ini = i; do { const c = t[0][i], a = []; for (let q = 0; q < c; q++) a.push(new THREE.Vector3(v[0][o + q] / 32, v[2][o + q] / 50, v[1][o + q] / 32)); r.push(a); o += c; i++; } while (i < N && t[1][i] > 0);
     const c = r[0].map(p => new THREE.Vector2(p.x, p.z)), hs = r.slice(1).map(h => h.map(p => new THREE.Vector2(p.x, p.z))); let tri; try { tri = THREE.ShapeUtils.triangulateShape(c, hs); } catch { continue; }
+    { let cx = 0, cz = 0; for (const p of r[0]) { cx += p.x; cz += p.z; } if (reemplazado(cx / r[0].length, cz / r[0].length) || r[0].filter(p => reemplazado(p.x, p.z)).length > r[0].length * .7) continue; }
     const k = Math.floor((r[0][0].x + 1024) / B) * 64 + Math.floor((r[0][0].z + 1024) / B); let g = bl.get(k); if (!g) bl.set(k, g = { p: [], t: [], i: [] }); const b0 = g.p.length / 3, todos = r.flat(); for (const p of todos) { g.p.push(p.x, p.y, p.z); g.t.push(tp); }
     for (const [a, b, d] of tri) { const A = todos[a], C = todos[b], D = todos[d], s = (C.x - A.x) * (D.z - A.z) - (C.z - A.z) * (D.x - A.x); s > 0 ? g.i.push(b0 + a, b0 + d, b0 + b) : g.i.push(b0 + a, b0 + b, b0 + d); }
   }
   const tj = tabla('tjv'); for (let q = 0; q + 2 < tj.n; q += 3) {
-    const P = [0, 1, 2].map(w => [tj[0][q + w] / 32, tj[2][q + w] / 50, tj[1][q + w] / 32]), k = Math.floor((P[0][0] + 1024) / B) * 64 + Math.floor((P[0][2] + 1024) / B); let g = bl.get(k); if (!g) bl.set(k, g = { p: [], t: [], i: [] });
+    const P = [0, 1, 2].map(w => [tj[0][q + w] / 32, tj[2][q + w] / 50, tj[1][q + w] / 32]); if (reemplazado((P[0][0] + P[1][0] + P[2][0]) / 3, (P[0][2] + P[1][2] + P[2][2]) / 3)) continue; const k = Math.floor((P[0][0] + 1024) / B) * 64 + Math.floor((P[0][2] + 1024) / B); let g = bl.get(k); if (!g) bl.set(k, g = { p: [], t: [], i: [] });
     const b0 = g.p.length / 3, s = (P[1][0] - P[0][0]) * (P[2][2] - P[0][2]) - (P[1][2] - P[0][2]) * (P[2][0] - P[0][0]); P.forEach(p => { g.p.push(...p); g.t.push(3); }); s > 0 ? g.i.push(b0, b0 + 2, b0 + 1) : g.i.push(b0, b0 + 1, b0 + 2);
   }
   const m = parchar(new THREE.MeshStandardMaterial({ roughness: .9, side: THREE.DoubleSide, flatShading: true }), {
@@ -112,7 +115,7 @@ function crearCubiertas(tabla, escena) {
   });
   for (const g of bl.values()) { const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(g.p, 3)); q.setAttribute('aT', new THREE.Float32BufferAttribute(g.t, 1)); q.setIndex(g.i); q.computeVertexNormals(); const me = new THREE.Mesh(q, m); me.castShadow = me.receiveShadow = true; me.renderOrder = 1; escena.add(me); }
   // parte de abajo de los voladizos
-  const sv = tabla('sov'), sn = tabla('son')[0], p = [], x = []; o = 0; for (const c of sn) { const a = []; for (let q = 0; q < c; q++) a.push([sv[0][o + q] / 32, sv[2][o + q] / 50, sv[1][o + q] / 32]); o += c; let tri; try { tri = THREE.ShapeUtils.triangulateShape(a.map(q => new THREE.Vector2(q[0], q[2])), []); } catch { continue; } const b = p.length / 3; a.forEach(q => p.push(...q)); tri.forEach(q => x.push(b + q[0], b + q[1], b + q[2])); }
+  const sv = tabla('sov'), sn = tabla('son')[0], p = [], x = []; o = 0; for (const c of sn) { const a = []; for (let q = 0; q < c; q++) a.push([sv[0][o + q] / 32, sv[2][o + q] / 50, sv[1][o + q] / 32]); o += c; if (reemplazado(a.reduce((s, q) => s + q[0], 0) / a.length, a.reduce((s, q) => s + q[2], 0) / a.length)) continue; let tri; try { tri = THREE.ShapeUtils.triangulateShape(a.map(q => new THREE.Vector2(q[0], q[2])), []); } catch { continue; } const b = p.length / 3; a.forEach(q => p.push(...q)); tri.forEach(q => x.push(b + q[0], b + q[1], b + q[2])); }
   if (p.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); const nn = new Float32Array(p.length); for (let q = 1; q < nn.length; q += 3) nn[q] = -1; g.setAttribute('normal', new THREE.BufferAttribute(nn, 3)); g.setIndex(x);
     escena.add(new THREE.Mesh(g, parchar(new THREE.MeshStandardMaterial({ color: '#8d877c', roughness: .95, side: THREE.DoubleSide }), { clave: 'sofito', color: 'diffuseColor.rgb *= .5 + .7 * fbm(vW.xz * 1.7);', ao: 'cv *= .5;', normal: 'normal = normalize(vNormal);' }))); }
 }

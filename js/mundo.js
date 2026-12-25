@@ -4,6 +4,7 @@ import * as D from './datos.js';
 import { U } from './luz.js';
 import { crearSuelo, terreno, piso, clase, via, edificado } from './suelo.js';
 import { crearEdificios, muros } from './edificios.js';
+import { quitar } from './fuera.js';
 import { Cielo, Lluvia, solEn } from './cielo.js';
 import { Acabado } from './post.js';
 import { recursosArboles, Bosque } from './arboles.js';
@@ -26,7 +27,7 @@ export async function crearMundo(lienzo, cal, avance, extra = []) {
   const esc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(58, 1, .08, 9000), dec = o => ({ premultiplyAlpha: 'none', colorSpaceConversion: 'none', ...o });
   let hechos = 0; const TAREAS = 9, ver = t => avance(Math.min(.97, D.recibido / PESO * .8 + hechos / TAREAS * .2), t), listo = t => { hechos++; ver(t); }, resp = () => new Promise(f => setTimeout(f)); const cortar = D.alRecibir(() => ver());
   ver('Trayendo el barrio');
-  const [m, capas, t] = await Promise.all([D.json(Z + 'm.json'), D.json('g/capas.json'), D.caja(Z + 'g.png')]);
+  const [m, capas, t, hot] = await Promise.all([D.json(Z + 'm.json'), D.json('g/capas.json'), D.caja(Z + 'g.png'), D.json(Z + 'hotel.json')]); m.hotel = hot; quitar(hot.f, hot.h);
   const recursos = Promise.all([recursosArboles(r), recursosCarros(r), recursosCalle(m), recursosSitios(), recursosLejos(Z), ...extra.map(f => f())]); recursos.catch(() => {});
   const [c1, c2, dc, dn, ent] = await Promise.all(['g/cielo1.webp', 'g/cielo2.webp', 'g/det_c.webp', 'g/det_n.webp', Z + 'ent.webp'].map(D.imagen)); listo('Pavimentando la 15');
   const DC = new D.Capas(r, N.ld, 10), DN = new D.Capas(r, N.ld, 10, { srgb: false }); for (let i = 0; i < 10; i++) { DC.poner(i, await createImageBitmap(dc, 0, i * 1024, 1024, 1024, dec())); DN.poner(i, await createImageBitmap(dn, 0, i * 1024, 1024, 1024, dec())); } DC.mips(); DN.mips(); U.uDetC.value = DC.tex; U.uDetN.value = DN.tex; dc.close(); dn.close();
