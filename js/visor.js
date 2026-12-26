@@ -12,8 +12,8 @@ const pedida = Q.get('cal') ?? leer('aguacero-calidad'), CAL = pedida !== null &
 
 // ——— vistas: nombre, ojo (x, z, alto), mira (x, z, alto) ———
 const VISTAS = [
-  ['Plazoleta', -259, -291, 1.65, -277, -316, 8.5], ['Fachada', -226, -287, 1.65, -243, -311, 8], ['Andén de la 127', -226, -289.6, 1.65, -300, -297, 5], ['Torre', -168, -262, 1.8, -201, -309, 12], ['Desde el aire', -196, -196, 72, -248, -330, 6],
-  ['Canal', -338, -275.1, 4.3, -290, -270, 2.3], ['15 con 127, sur', -172, -266, 1.8, -212, -231, 12], ['15 con 127, oriente', -160, -268, 1.7, -122, -297, 5], ['Unicentro', -152, -70, 1.7, -60, -46, 7], ['Barrio', 40, 120, 210, -200, -250, 0], ['Planta', -245, -335, 235, -245, -335.5, 0],
+  ['Plazoleta', -245.5, -296.5, 1.65, -226, -314.5, 5.2], ['Fachada', -226, -287, 1.65, -243, -311, 8], ['Andén de la 127', -226, -289.6, 1.65, -300, -297, 5], ['Torre', -168, -262, 1.8, -201, -309, 12], ['Desde el aire', -196, -196, 72, -248, -330, 6],
+  ['Canal', -338, -275.1, 4.3, -290, -270, 2.3], ['15 con 127, sur', -172, -266, 1.8, -212, -231, 12], ['15 con 127, oriente', -160, -268, 1.7, -122, -297, 5], ['Unicentro', -136, -92, 1.7, -78, -150, 6], ['Barrio', 40, 120, 210, -200, -250, 0], ['Planta', -245, -335, 235, -245, -335.5, 0],
 ];
 
 // ——— plano de localización mientras carga ———
@@ -49,7 +49,7 @@ const marcar = () => [...$('vistas').children].forEach((b, i) => b.setAttribute(
 function camara(dt) {
   const c = M.cam; let f = 45;
   if (vuela) {
-    vuela.s = Math.min(1, vuela.s + dt / vuela.dur); const k = suave(vuela.s), { a, b } = vuela; ojo.lerpVectors(a.e, b.e, k); ojo.y += vuela.alza * 4 * k * (1 - k); tmp.lerpVectors(a.t, b.t, suave(Math.min(1, vuela.s * 1.12))); ojo.y = Math.max(ojo.y, M.altura(ojo.x, ojo.z) + .4); c.position.copy(ojo); c.up.set(0, 1, 0); if (Math.hypot(ojo.x - tmp.x, ojo.z - tmp.z) < 2) c.up.set(0, Math.max(.001, Math.hypot(ojo.x - tmp.x, ojo.z - tmp.z) / 2), -1).normalize(); c.lookAt(tmp); f = mez(c.fov, b.pie ? 58 : 45, k); foco.copy(tmp);
+    vuela.s = Math.min(1, vuela.s + dt / vuela.dur); const { a, b } = vuela; let k = suave(vuela.s); if (vuela.baja) { const h0 = a.e.y - b.e.y + 16, w = vuela.s, q = w * w * (3 - 2 * w); k = (h0 - h0 * Math.pow(16 / h0, q)) / (h0 - 16); } ojo.lerpVectors(a.e, b.e, k); ojo.y += vuela.alza * 4 * k * (1 - k); tmp.lerpVectors(a.t, b.t, vuela.baja ? k : suave(Math.min(1, vuela.s * 1.12))); ojo.y = Math.max(ojo.y, M.altura(ojo.x, ojo.z) + .4); c.position.copy(ojo); c.up.set(0, 1, 0); if (Math.hypot(ojo.x - tmp.x, ojo.z - tmp.z) < 2) c.up.set(0, Math.max(.001, Math.hypot(ojo.x - tmp.x, ojo.z - tmp.z) / 2), -1).normalize(); c.lookAt(tmp); f = mez(c.fov, b.pie ? 58 : 45, k); foco.copy(tmp);
     if (vuela.s >= 1) { const q = desde(b.e, b.t); C.t.copy(b.t); Object.assign(C, q); C.p.copy(b.e); modo = b.pie ? 'pie' : 'vuelo'; K.t.copy(C.t); K.p.copy(C.p); Object.assign(K, q); vuela = null; for (const x of document.querySelectorAll('[data-modo]')) x.setAttribute('aria-pressed', x.dataset.modo === modo); $('palanca').hidden = !(tactil && modo === 'pie'); }
   } else {
     const k = 1 - Math.exp(-dt * 11); K.t.lerp(C.t, k); K.d *= Math.pow(C.d / K.d, k); K.yaw += (C.yaw - K.yaw) * k; K.inc += (C.inc - K.inc) * k; K.p.lerp(C.p, 1 - Math.exp(-dt * 16)); aCam(K, ojo); if (modo !== 'pie') ojo.y = Math.max(ojo.y, M.altura(ojo.x, ojo.z) + .35); c.position.copy(ojo); const n = dirDe(K.yaw, K.inc, tmp); c.up.set(0, 1, 0); if (K.inc > 1.5) c.up.set(-Math.sin(K.yaw), 0, -Math.cos(K.yaw)); c.lookAt(ojo.x - n.x, ojo.y - n.y, ojo.z - n.z); f = modo === 'pie' ? 58 : 45; if (modo === 'pie') foco.copy(ojo); else foco.copy(K.t);
@@ -94,11 +94,24 @@ $('bFoto').onclick = () => { if (foto || vuela) return; const w = Math.min([1600
 function bajarFoto() { M.r.domElement.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `intercontinental-${$('reloj').textContent.replace(':', 'h')}.jpg`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9e3); foto = 0; M.razon = M.razonAntes; M.medida(); aviso('Imagen guardada en sus descargas'); }, 'image/jpeg', .93); }
 
 // ——— ciclo ———
-let antes = 0, relD = 0;
+let antes = 0, relD = 0, calma = 0;
+const refrescar = () => { camara(0); M.bosque.u[0] = M.calle.u[0] = M.sitios.u[0] = M.carros.u[0] = 1e9; M.paso(0, foco); M.dibujar(); };
+const posar = i => { irA(i); vuela.s = 1; vuela.alza = 0; camara(0); };
+// Antes de quitar el plano se dibuja a escondidas lo que se va a ver: así la tarjeta gráfica ya tiene materiales y piezas cuando empieza la bajada.
+// Devuelve si el equipo alcanza a bajar volando con fluidez; si no, se entra directo a la plazoleta.
+async function calentar(i, arriba) {
+  const g = M.r.getContext(), px = new Uint8Array(4), resp = () => new Promise(f => setTimeout(f)), t0 = performance.now(), dib = () => { const t = performance.now(); refrescar(); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, px); return performance.now() - t; };
+  posar(i); M.paso(0, foco); await Promise.race([M.r.compileAsync(M.esc, M.cam).catch(() => {}), new Promise(f => setTimeout(f, 5000))]);
+  dib(); await resp(); let ms = Math.min(dib(), dib()); if (ms > 19) { M.razon = Math.max(M.razonMin, M.razon * Math.max(.6, Math.sqrt(16 / ms))); M.medida(); dib(); await resp(); ms = Math.min(dib(), dib()); }
+  const vuelo = ms < 34 && !quieto;
+  if (vuelo) { arriba(); irA(i); vuela.baja = 1; for (const s of [.97, .9, .82, .74, .66, .62, .58, .55, .52, .48, .42, .33, .22, .1, 0]) { vuela.s = s; dib(); await resp(); } vuela = null; }
+  for (let j = 0; j < VISTAS.length && performance.now() - t0 < 6500; j++) if (j !== i) { posar(j); dib(); await resp(); } // y las demás vistas, si hay tiempo
+  if (vuelo) arriba(); else posar(i); vuela = null; activa = vuelo ? -1 : i; marcar(); refrescar(); return vuelo;
+}
 function cuadro(ms) {
   requestAnimationFrame(cuadro); const cru = (ms - antes) / 1000, dt = Math.min(.05, cru); antes = ms; if (document.visibilityState !== 'visible') return;
   if (foto) { if (foto === 1) { M.huellas.limpiar(); camara(0); M.bosque.u[0] = M.calle.u[0] = M.sitios.u[0] = 1e9; M.carros.u[0] = 1e9; M.paso(0, foco); vida.paso(0, foco, null, 78); M.huellas.listo(); } M.dibujar(foto); if (++foto > [16, 24, 40][CAL] + 1) bajarFoto(); return; }
-  M.fluidez(cru); const antesX = M.cam.position.x + M.cam.position.y * 3 + M.cam.position.z * 7 + K.yaw * 50 + K.inc * 50; if (!vuela) mover(dt); camara(dt); const mv = Math.abs(M.cam.position.x + M.cam.position.y * 3 + M.cam.position.z * 7 + K.yaw * 50 + K.inc * 50 - antesX) > .002;
+  if (!vuela && ms > calma) M.fluidez(cru); const antesX = M.cam.position.x + M.cam.position.y * 3 + M.cam.position.z * 7 + K.yaw * 50 + K.inc * 50; if (!vuela) mover(dt); camara(dt); const mv = Math.abs(M.cam.position.x + M.cam.position.y * 3 + M.cam.position.z * 7 + K.yaw * 50 + K.inc * 50 - antesX) > .002;
   if (mv || gente || vuela || Math.abs((M.meta ?? M.sol) - M.sol) > .004 || M.sol < .98) fijo = 0; else fijo++;
   if (fijo > 160) return; M.jug = modo === 'pie' && !vuela ? K.p : null; if (fijo < 3) { M.huellas.limpiar(); vida.paso(dt, foco, M.jug, modo === 'pie' ? 78 : 95); M.huellas.listo(); M.paso(dt, foco); M.dibujar(); } else M.dibujar(fijo - 2);
   if ((relD -= dt) < 0) { relD = .4; const alto = M.cam.position.y - M.altura(M.cam.position.x, M.cam.position.z), d = alto < 25 ? M.direccion(M.cam.position.x, M.cam.position.z) : null, t = d ? `${d.via} # ${d.n.replace(/^#\s*/, '')}` : 'Calle 127 con carrera 15, Bogotá'; if (t !== ultima) $('lugar').textContent = ultima = t; }
@@ -109,7 +122,8 @@ try {
   M.huellas = new Huellas(M.esc, 96); vida = new Vida(M, [6, 11, 18][CAL], [[-322, -56, [3, 5, 8][CAL]], [-258, -371, [2, 3, 5][CAL]]]); M.clima(1, true); if (Q.has('h')) $('hora').value = Q.get('h'); else { const h = new Date().getHours(); if (h < 6 || h > 17) $('hora').value = 9.5; } M.hora(+$('hora').value, fechaDe()); dibujarArco(); document.fonts?.ready.then(dibujarArco);
   VISTAS.forEach(([n], i) => { const b = document.createElement('button'); b.textContent = n; b.onclick = () => irA(i); $('vistas').append(b); }); verGente(gente);
   // arranca mirando hacia abajo, a la misma escala del plano dibujado, y baja a la plazoleta
-  const [cx, cz] = [-215, -275], hh = innerHeight / (2 * ESC() * Math.tan(22.5 * Math.PI / 180)), dz = innerHeight * .04 / ESC(); C.t.set(cx, M.altura(cx, cz), cz + dz); C.d = hh; C.yaw = 0; C.inc = 1.5533; Object.assign(K, { d: hh, yaw: 0, inc: C.inc }); K.t.copy(C.t);
-  window.__visor = { M, C, K, irA, vida, VISTAS, ponerSol, camara, foco, LOD, modo: () => modo, vuela: () => vuela, fijo: () => fijo, gente: verGente, poner(e, t) { vuela = null; const q = desde(e, t); modo = 'vuelo'; C.t.copy(t); Object.assign(C, q); K.t.copy(t); Object.assign(K, q); fijo = 0; }, cuadro: () => { camara(0); M.bosque.u[0] = M.calle.u[0] = M.sitios.u[0] = M.carros.u[0] = 1e9; M.paso(0, foco); M.dibujar(); } };
-  requestAnimationFrame(t => { antes = t; cuadro(t); requestAnimationFrame(() => { $('barra').style.transform = 'scaleX(1)'; $('plano').classList.add('va'); for (const i of ['rotulo', 'modo', 'lado', 'sol', 'vistas']) $(i).hidden = false; setTimeout(() => { $('plano').hidden = true; }, 1900); const i = Q.has('v') ? lim(+Q.get('v'), 0, VISTAS.length - 1) : 0; setTimeout(() => { if (activa < 0) irA(i, Q.has('v') ? .01 : 4.6); }, Q.has('v') ? 0 : 900); }); });
+  const arriba = () => { const [cx, cz] = [-215, -275], hh = innerHeight / (2 * ESC() * Math.tan(22.5 * Math.PI / 180)), dz = innerHeight * .04 / ESC(); vuela = null; modo = 'vuelo'; C.t.set(cx, M.altura(cx, cz), cz + dz); C.d = hh; C.yaw = 0; C.inc = 1.5533; Object.assign(K, { d: hh, yaw: 0, inc: C.inc }); K.t.copy(C.t); }, ini = Q.has('v') ? lim(+Q.get('v'), 0, VISTAS.length - 1) : 0; arriba();
+  $('paso').textContent = 'Encendiendo la luz'; await new Promise(f => setTimeout(f, 30)); const vuelo = Q.has('frio') ? true : await calentar(ini, arriba);
+  window.__visor = { arriba, M, C, K, irA, vida, VISTAS, ponerSol, camara, foco, LOD, modo: () => modo, vuela: () => vuela, fijo: () => fijo, gente: verGente, poner(e, t) { vuela = null; const q = desde(e, t); modo = 'vuelo'; C.t.copy(t); Object.assign(C, q); K.t.copy(t); Object.assign(K, q); fijo = 0; }, cuadro: refrescar };
+  requestAnimationFrame(t => { antes = t; cuadro(t); requestAnimationFrame(() => { $('barra').style.transform = 'scaleX(1)'; $('plano').classList.add('va'); for (const i of ['rotulo', 'modo', 'lado', 'sol', 'vistas']) $(i).hidden = false; setTimeout(() => { $('plano').hidden = true; }, 1900); calma = performance.now() + 9000; if (vuelo) setTimeout(() => { if (activa < 0 && !vuela) { if (Q.has('v')) posar(ini); else { irA(ini); vuela.baja = 1; vuela.dur = 6.4; } } }, Q.has('v') ? 0 : 1150); }); });
 } catch (e) { console.error(e); $('paso').textContent = /WebGL|context/i.test(e.message) ? 'Este equipo no pudo abrir gráficos 3D (WebGL 2). Pruebe en otro navegador.' : 'No se pudo cargar. Revise la conexión y vuelva a intentar.'; $('otra').hidden = false; $('otra').onclick = () => location.reload(); }

@@ -49,7 +49,7 @@ export async function crearMundo(lienzo, cal, avance, extra = []) {
 
   // ——— tamaño y resolución que se ajusta sola para mantener la fluidez ———
   M.medida = () => { const w = Math.max(2, Math.round(innerWidth * M.razon)), h = Math.max(2, Math.round(innerHeight * M.razon)); r.setSize(w, h, false); A.medida(w, h); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); };
-  addEventListener('resize', M.medida); M.medida(); const mx = Math.min(devicePixelRatio || 1, N.px); let ac = 0, nc = 0;
+  addEventListener('resize', M.medida); M.medida(); M.razonMin = N.min * Math.min(1, Math.min(devicePixelRatio || 1, N.px)); const mx = Math.min(devicePixelRatio || 1, N.px); let ac = 0, nc = 0;
   M.fluidez = dt => { if (dt > .25) return; ac += dt; nc++; if (ac < 1.6) return; const f = nc / ac; ac = nc = 0; let q = M.razon; if (f < 27) q *= .82; else if (f < 42) q *= .92; else if (f > 57 && q < mx) q *= 1.06; q = Math.min(mx, Math.max(N.min * Math.min(1, mx), q)); if (Math.abs(q - M.razon) > .03) { M.razon = q; M.medida(); } };
 
   // ——— clima ———
