@@ -28,7 +28,7 @@ export class Vida {
       if (!w.m || dist(w.p, w.m) < .9 || w.q > 1.5) { w.m = this.tramo(w, w.m && w.q <= 1.5 ? w.cara : null); w.q = 0; if (!w.m) { w.p.x = 9e4; continue; } }
       const o = hacia(w.p, w.m), aj = jug && dist(w.p, jug) < 1.3; w.cara = gira(w.cara, aj ? o + .9 : o, dt * 4); w.p.x += Math.sin(w.cara) * w.v * dt; w.p.z += Math.cos(w.cara) * w.v * dt; M.chocar(w.p, .3, v0); w.q = dist(w.p, v0) < w.v * dt * .4 ? w.q + dt : Math.max(0, w.q - dt);
       const y = M.altura(w.p.x, w.p.z); w.y = w.y === undefined || Math.abs(w.y - y) > 1 ? y : mez(w.y, y, Math.min(1, dt * 10)); w.a.root.position.set(w.p.x, w.y, w.p.z); w.a.root.rotation.y = w.cara; w.sal += dt;
-      if (Math.hypot(w.p.x - c.x, w.p.z - c.z) < 45 || w.sal > .07) { w.a.poner('walk', w.v / 1.42); w.a.paso(w.sal); w.sal = 0; if (w.u && M.sol < .85) cubrir(w.a, w.u); } M.huellas?.poner(w.p.x, w.y, w.p.z, 1);
+      if (Math.hypot(w.p.x - c.x, w.p.z - c.z) < 45 || w.sal > .07 || !w.a.va) { w.a.poner('walk', w.v / 1.42); w.a.paso(w.sal); w.sal = 0; if (w.u && M.sol < .85) cubrir(w.a, w.u); } M.huellas?.poner(w.p.x, w.y, w.p.z, 1);
     }
     for (const b of this.a) {
       const d = Math.hypot(b.h.x - c.x, b.h.z - c.z); b.a.root.visible = d < 60; if (d >= 60) continue; if (!b.vu && jug && dist(b.p, jug) < 3.2) { b.vu = 3 + Math.random() * 3; b.d = hacia(jug, b.p) + (Math.random() - .5); }

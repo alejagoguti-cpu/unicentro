@@ -7,7 +7,7 @@ import { terreno, piso, clase } from './suelo.js';
 
 const V3 = THREE.Vector3, UP = new V3(0, 1, 0);
 const JUEGOS = ['palma', 'con', 'euca', 'sauce', 'fro', 'aca', 'arb', 'sbu', 'yuca', 'frai', 'sea']; // las diez especies del censo y una variante
-const VAR = [[0], [1], [2], [3], [4, 4, 5, 4, 4], [5], [4, 5, 4, 6, 4], [7, 10], [8], [9]], RX = [1, .8, .8, 1, 1, 1, 1.05, 1.1, 1, 1, 1.1];
+const VAR = [[0], [1], [2], [3], [4, 4, 5, 4, 4], [5], [4, 5, 4, 6, 4], [7, 10], [7, 10], [7, 10]], RX = [1, .8, .8, 1, 1, 1, 1.05, 1.1, 1, 1, 1.1];
 let s_ = 1; const R = (a = 0, b = 1) => a + (b - a) * ((s_ = s_ * 16807 % 2147483647) / 2147483647);
 
 class Malla {
@@ -110,7 +110,9 @@ export async function recursosArboles(renderer) {
 export class Bosque {
   constructor(escena, tabla, r, cal = 2) {
     const p = tabla('arb'), h = tabla('arh'), N = this.N = p.n; this.x = new Float32Array(N); this.z = new Float32Array(N); this.y = new Float32Array(N); this.h = new Float32Array(N); this.g = new Uint8Array(N); this.sd = new Float32Array(N); this.r = r; this.cal = cal; this.malla = new Map(); this.u = [1e9, 0, 0];
-    for (let i = 0; i < N; i++) { const x = p[0][i] / 32, z = p[1][i] / 32, e = h[1][i], a = Math.abs(Math.sin(i * 12.9898 + 4.1) * 43758.5453) % 1; this.x[i] = x; this.z[i] = z; this.y[i] = terreno(x, z) - .06; this.h[i] = h[0][i] / 6 * (e === 7 ? 1 : 1) * (.94 + .14 * a); this.sd[i] = a; const v = VAR[e]; this.g[i] = v[(a * 97 | 0) % v.length]; const k = Math.floor(x / 8) * 4096 + Math.floor(z / 8); let l = this.malla.get(k); if (!l) this.malla.set(k, l = []); l.push(i); }
+    for (let i = 0; i < N; i++) { let x = p[0][i] / 32, z = p[1][i] / 32; const e = h[1][i], a = Math.abs(Math.sin(i * 12.9898 + 4.1) * 43758.5453) % 1; this.x[i] = x; this.z[i] = z; this.y[i] = terreno(x, z) - .06; this.h[i] = h[0][i] / 6 * (e === 7 ? 1 : 1) * (.94 + .14 * a); this.sd[i] = a; const v = VAR[e]; this.g[i] = v[(a * 97 | 0) % v.length]; // andén del hotel: solo quedan los dos árboles que se ven en las fotos
+      if (x > -322 && x < -186 && z > -294 && z < -276.5 && z < -277.25 + .1054 * (x + 185) + .3) { if (Math.abs(x + 234.4) < .3) { x = -241.2; z = -284.3; this.h[i] = 6.8; this.g[i] = 5; } else if (Math.abs(x + 300) < .3) { z = -291.6; this.h[i] = 6; this.g[i] = 4; } else if (this.h[i] < 5) { x = 9e3; z = 9e3; this.h[i] = .01; } this.x[i] = x; this.z[i] = z; this.y[i] = x > 8e3 ? -50 : terreno(x, z) - .06; }
+      const k = Math.floor(x / 8) * 4096 + Math.floor(z / 8); let l = this.malla.get(k); if (!l) this.malla.set(k, l = []); l.push(i); }
     this.D = cal > 1 ? [48, 135, 1300] : cal > 0 ? [30, 90, 900] : [18, 60, 600]; const cap = cal > 1 ? [150, 620] : cal > 0 ? [70, 300] : [30, 140]; const mat = materialArbol(r.H.tex, r.C.tex);
     this.m = [0, 1].map(l => JUEGOS.map((_, j) => { const o = new THREE.InstancedMesh(r.G[j][l], mat, cap[l]); o.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap[l] * 3), 3); o.frustumCulled = false; o.castShadow = l === 0; o.receiveShadow = true; o.count = 0; o.renderOrder = 4; escena.add(o); return o; }));
     if (this.cal > 0) { const q = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); q.onBeforeCompile = s => { s.uniforms.uHojas = { value: r.H.tex }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aX; varying vec2 vU; varying vec4 vX;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvU = uv; vX = aX;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nprecision highp sampler2DArray; uniform sampler2DArray uHojas; varying vec2 vU; varying vec4 vX;').replace('#include <map_fragment>', 'if (vX.y > .5 && texture(uHojas, vec3(vU, floor(vX.x + .5))).a < .4) discard;'); }; this.m[0].forEach(o => { o.customDepthMaterial = q; }); }

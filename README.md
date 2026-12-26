@@ -30,6 +30,6 @@ El mismo barrio es también el escenario de un juego, en `juego.html`.
 - Salvo Unicentro, el hotel y los vecinos de las esquinas suroccidental y nororiental de la 127 con 15, no toda casa lleva su propia fachada: son fotos reales de Bogotá puestas sobre el volumen catastral de cada edificio.
 - El hotel está modelado con vanos, balcones, galerías y cubiertas. Los frentes visibles se midieron sobre fotos y catastro; los patios y las alas de atrás son una interpretación con la misma gramática. No reemplaza un levantamiento arquitectónico.
 - Los avisos de los locales vecinos son inventados.
-- El patio, las rejas, la portería, la rampa, la plazoleta y la demarcación del cruce se midieron sobre el ortofoto público de 2014 y se ajustaron con fotos recientes. La profundidad de la rampa (1,85 m) es estimada. Los carros son de relleno.
+- El patio, las rejas, la portería, la rampa, la plazoleta y la demarcación del cruce se midieron sobre el ortofoto público de 2014 y se ajustaron con fotos recientes. La profundidad de la rampa (1,85 m) es estimada. El paradero 184A01, la garita y los pisos del andén se modelaron a partir de fotos; sus medidas son aproximadas. Los carros son de relleno.
 - Las imágenes aéreas son de 2014, 2017 y 2020; algo puede haber cambiado.
 - Las medidas sirven para estudiar y presentar. Para construir hace falta el levantamiento en sitio.
