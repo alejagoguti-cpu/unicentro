@@ -13,7 +13,11 @@ function terBi(x, z) { // bicúbico suave (Catmull-Rom) para que no se vean face
   for (let m = 0; m < 4; m++) for (let n = 0; n < 4; n++) s += ter[(j + m - 1) * NT + i + n - 1] * p[n] * q[m];
   return s;
 }
-export function terreno(x, z) {
+// rampa de servicio del hotel: baja desde el patio hasta el patio de maniobras y vuelve a salir a la calle 127 (medida en el ortofoto)
+const RX = [-314, -265], ND = [[-314, -302.6], [-306, -302.6], [-302.5, -300.4], [-290.6, -299.9], [-290.5, -303.0], [-279.1, -303.0], [-279, -298.9], [-272, -297.9], [-265, -297.3]];
+export const rampa = { x0: RX[0], x1: RX[1], borde: ND, sur: x => -292.6 + .1156 * (x + 265), norte: x => { for (let i = 1; i < ND.length; i++) if (x <= ND[i][0]) { const a = ND[i - 1], b = ND[i]; return a[1] + (b[1] - a[1]) * Math.max(0, x - a[0]) / (b[0] - a[0]); } return ND.at(-1)[1]; }, hondo: x => { const s = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }; return 1.85 * Math.min(s((-265 - x) / 22), s((x + 314) / 13)); }, dentro: (x, z) => x > RX[0] && x < RX[1] && z < rampa.sur(x) && z > rampa.norte(x) };
+export function terreno(x, z) { return rampa.dentro(x, z) ? llano(x, z) - rampa.hondo(x) : llano(x, z); }
+export function llano(x, z) {
   const u = Math.min(Math.max((x - T0) / PT, 0), NT - 1.001), v = Math.min(Math.max((z - T0) / PT, 0), NT - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j, o = j * NT + i;
   return (ter[o] * (1 - a) + ter[o + 1] * a) * (1 - b) + (ter[o + NT] * (1 - a) + ter[o + NT + 1] * a) * b;
 }
@@ -40,7 +44,9 @@ float viaEn(vec2 p){ vec2 q = (p + ${G(HI)}) / ${G(HI * 2)}; return any(lessThan
 const MATS = [[6, 2.4, .35, .95], [0, 3.2, 1, .82], [1, 3.4, 1, .8], [2, 2, .7, .78], [6, 2.4, 1.15, .95], [1, 2.6, .75, .82], [2, 2, .55, .78], [3, 2.4, .6, .8], [4, 2.4, .6, .75], [5, 1.8, .12, .97], [6, 2.4, 1, .96], [6, 2.4, 1, .9], [7, 2.2, .4, .85], [0, 3.2, .8, .8], [0, 3.2, 1, .82]];
 const SUELO_F = /* glsl */`
 ${ORTO}
-uniform float uCapa; // 1 andén, 0 calzada
+uniform float uCapa; // 1 andén, 0 calzada, 2 rampa
+uniform sampler2D uLote, uLoteA; const vec4 LOTE = vec4(-256., -342., 84., 64.);
+float nRampa(float x){ if (x < -306.00) return mix(-302.60, -302.60, (x - (-314.00)) / 8.00); if (x < -302.50) return mix(-302.60, -300.40, (x - (-306.00)) / 3.50); if (x < -290.60) return mix(-300.40, -299.90, (x - (-302.50)) / 11.90); if (x < -290.50) return mix(-299.90, -303.00, (x - (-290.60)) / 0.10); if (x < -279.10) return mix(-303.00, -303.00, (x - (-290.50)) / 11.40); if (x < -279.00) return mix(-303.00, -298.90, (x - (-279.10)) / 0.10); if (x < -272.00) return mix(-298.90, -297.90, (x - (-279.00)) / 7.00); if (x < -265.00) return mix(-297.90, -297.30, (x - (-272.00)) / 7.00); return -297.3; }
 const vec4 MATS[15] = vec4[15](${MATS.map(m => `vec4(${m.map(v => v.toFixed(3)).join(',')})`).join(',')});
 vec3 gN; float gRug, gCharco;
 // charcos: huella de ruido grande + bordes de sardinel + relieve fino del material
@@ -52,10 +58,12 @@ float charco(vec2 p, float h, float k, float borde){
 export function materialSuelo(capa) {
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 });
   return parchar(m, {
-    clave: 'suelo' + capa, uni: { uCapa: { value: capa } }, fCab: SUELO_F,
+    clave: 'suelo' + capa, uni: { uCapa: { value: capa }, uLote: U.uLote, uLoteA: U.uLoteA }, fCab: SUELO_F,
     color: `
       vec2 p = vW.xz; float dv = viaEn(p), dist = length(vW - cameraPosition);
       if (uCapa > .5 && dv > 0.) discard;
+      if (uCapa < 1.5 && p.x > -314. && p.x < -265. && p.y < -292.6 + .1156 * (p.x + 265.) && p.y > nRampa(p.x)) discard;
+      float pat = 0., lote = 0.; vec2 ul = (p - LOTE.xy) / LOTE.zw; if (uCapa > .5 && all(greaterThan(ul, vec2(0.))) && all(lessThan(ul, vec2(1.)))) lote = textureLod(uLoteA, ul, 0.).r;
       vec3 base = orto(p); float lum = dot(base, vec3(.3, .59, .11));
       vec3 cruda = base;
       vec2 jit = (vec2(vn(p * 2.7), vn(p * 2.7 + 31.)) - .5) * .9; int cl = claseEn(p + jit * step(abs(dv), 9.)); if (cl > 14) cl = 0;
@@ -63,13 +71,17 @@ export function materialSuelo(capa) {
       if (cl != 6 && cl != 9) base = mix(base, vec3(lum) * vec3(1.03, 1., .95), smoothstep(1.45, 2.1, cruda.r / max(cruda.g, .01)) * .92); // toldos y carros rojos que quedaron en la foto
       // la foto aérea tiñe de rosado o verde los pisos duros: se le baja el color; el adoquín de arcilla queda pardo
       if (cl > 0 && cl < 9 || cl > 12) { float w6 = cl == 6 ? 1. : 0.; base = mix(mix(vec3(lum) * vec3(1.03, 1., .95), base, .38), mix(vec3(.205, .108, .074), vec3(.185, .128, .098), step(-296., p.x) * step(p.x, -222.) * step(-332., p.y) * step(p.y, -290.)) * clamp(.45 + lum * 1.9, .55, 1.5), w6 * .82);
-        // plazoleta de la torre: anillos cada 3,28 m y radios cada 22,5 grados, medidos en el ortofoto
-        vec2 pl = p - vec2(-201.2, -313.8); float rp = length(pl); if (rp < 30.2 && p.x < -178.7 && p.x > -224. && p.y < -281. && cl != 12) { float fa = max(length(fwidth(p)), .02), k = (rp - .25) / 3.28, da = abs(fract(k + .5) - .5) * 3.28, an = (atan(pl.y, pl.x) / .392699 - .5), dr = abs(fract(an + .5) - .5) * .392699 * rp; float ba = max(smoothstep(.42 + fa, .42 - fa, da), smoothstep(.27 + fa, .27 - fa, dr) * step(3.5, rp)); ba *= smoothstep(.0, .3, 30.1 - rp); base = mix(vec3(.150, .082, .060), vec3(.37, .335, .275), ba) * (.82 + .36 * fbm(p * .5)) * (.75 + lum); cl = ba > .5 ? 5 : 6; } }
+}
+      // plazoleta y andén oriental: piso real del ortofoto
+      if (lote > .004) { base = mix(base, pow(texture2D(uLote, ul).rgb, vec3(1.25)) * vec3(.70, .68, .67), lote); if (lote > .5) { cl = 5; if (p.y < -289.6 && p.x > -212.) { // piedra en hiladas: cada bloque toma el color de la foto en su centro
+          vec2 M3 = vec2(.42, .21), b = p / M3; float fl = floor(b.y); b.x += .5 * mod(fl, 2.) + .3 * h11(fl + 4.); vec2 id = vec2(floor(b.x), fl), f = fract(b), fw = fwidth(p) / M3; vec2 ce = p + (.5 - f) * M3; float kf = 1. - smoothstep(.35, 1.1, max(fw.x, fw.y)), r1 = h21(id + 8.3); vec3 c = pow(textureLod(uLote, (ce - LOTE.xy) / LOTE.zw, 0.).rgb, vec3(1.25)) * vec3(.70, .68, .67); float lc = dot(c, vec3(.3, .59, .11)); c = max(vec3(.02), lc + (c - lc) * 1.7); c *= .72 + .5 * r1; vec2 e2 = min(f, 1. - f) * M3; c = mix(c, c * .5, 1. - smoothstep(.004, .012, min(e2.x, e2.y))); base = mix(base, c, kf * lote) * .82; pat = 1.; } } }
+      // patio y rampa del hotel: piedra china en bloques de varios pardos, como en las fotos
+      if (uCapa > .5 && lote < .5 && cl != 12 && p.x > -316. && p.x < -198.6 && (p.x > -266. ? p.y < -289.75 + .083 * (p.x + 250.) && p.y > -322. : p.y < -292.4 + .1156 * (p.x + 265.) && p.y > (p.x < -300. ? -308. : -322.)) && (p.x < -222. || p.y > -301.)) { cl = 6; pat = 1.; vec2 a = vec2(p.x * .982 - p.y * .19, p.x * .19 + p.y * .982), M2 = vec2(.31, .205), b = a / M2; float fl = floor(b.y); b.x += .5 * mod(fl, 2.) + .25 * h11(fl + 2.); vec2 id = vec2(floor(b.x), fl), f = fract(b), fw = fwidth(a) / M2; float r1 = h21(id + 5.1), r2 = h21(id * 1.7 + 40.), kf = 1. - smoothstep(.35, 1.1, max(fw.x, fw.y)); vec3 c = r1 < .42 ? vec3(.205, .150, .118) : r1 < .66 ? vec3(.245, .160, .125) : r1 < .84 ? vec3(.165, .138, .122) : vec3(.275, .225, .175); c *= .82 + .36 * r2; vec2 e = min(f, 1. - f) * M2; float jt = 1. - smoothstep(.005, .013 + fw.y * .1, min(e.x, e.y)); c = mix(vec3(.212, .158, .126), mix(c, c * .42, jt), kf); base = c * (.80 + .4 * fbm(p * .45)) * (.9 + .22 * vn(p * 19.) * kf); base = mix(base, vec3(.09, .08, .072), .55 * smoothstep(.60, .78, fbm(p * .31 + 7.))); }
       vec4 M = MATS[cl]; float verde = smoothstep(.012, .05, cruda.g - max(cruda.r * .98, cruda.b)); if (cl == 9 && verde < .15 && lum > .1) M = MATS[10]; if (cl == 0 || cl == 12) M = verde > .4 ? MATS[9] : M;
       if (cl == 10 && verde > .55) M = MATS[9];
       if (cl == 7 && h21(floor((p + 17.) / 74.)) > .3) M.xy = vec2(1., 2.45); // la mayoría de andenes son de losa lisa
       bool pieza = M.x > .5 && M.x < 4.5; vec2 q = pieza ? vec2(dot(p, uPhi), dot(p, vec2(-uPhi.y, uPhi.x))) : p;
-      float cerca = 1. - smoothstep(14., 75., dist); if (M.x > 2.5 && M.x < 3.5) cerca *= 1. - .75 * smoothstep(5., 22., dist); gN = vec3(0., 1., 0.); float hd = .5; gRug = M.w; vec3 dt = vec3(.21); vec2 nn = vec2(0.);
+      float cerca = 1. - smoothstep(14., 75., dist); if (M.x > 2.5 && M.x < 3.5) cerca *= 1. - .75 * smoothstep(5., 22., dist); cerca *= 1. - .72 * pat; gN = vec3(0., 1., 0.); float hd = .5; gRug = M.w; vec3 dt = vec3(.21); vec2 nn = vec2(0.);
       if (cerca > .003) {
         vec2 s = q / M.y; dt = texture(uDetC, vec3(s, M.x)).rgb; vec3 n3 = texture(uDetN, vec3(s, M.x)).rgb; nn = n3.rg * 2. - 1.; hd = n3.b;
         if (!pieza && uCalidad > .5) { vec2 s2 = mat2(.8, .6, -.6, .8) * p / (M.y * 1.73) + 5.3; float k = smoothstep(.35, .65, vn(p * .35)); dt = mix(dt, texture(uDetC, vec3(s2, M.x)).rgb, k); vec3 m3 = texture(uDetN, vec3(s2, M.x)).rgb; nn = mix(nn, m3.rg * 2. - 1., k); hd = mix(hd, m3.b, k); }
@@ -115,6 +127,9 @@ export function crearSuelo(tabla, escena, meta) {
   const B = 1232 / 8; for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) loza(-616 + i * B, -616 + j * B, B, 44, true); // núcleo a 3,5 m
   const R = (x0, z0, w, d) => { for (let j = 0; j < d; j++) for (let i = 0; i < w; i++) loza(x0 + i * 140, z0 + j * 140, 140, 16, false); };
   R(-896, -896, 2, 13); R(616, -896, 2, 13); for (let i = 0; i < 9; i++) { const w = 1232 / 9; loza(-616 + i * w, -896, w, 14, false); loza(-616 + i * w, 616, w, 14, false); loza(-616 + i * w, -896 + 280 - w, w, 14, false); loza(-616 + i * w, 616 + 280 - w, w, 14, false); }
+  { // superficie de la rampa
+    const pos = [], nor = [], ix = [], N = 98, K = 8, X = [...Array(N + 1)].map((_, i) => RX[0] + (RX[1] - RX[0]) * i / N).concat([-290.55, -279.05]).sort((a, b) => a - b), h = (x, z) => llano(x, z) - rampa.hondo(x); for (const x of X) for (let k = 0; k <= K; k++) { const a = rampa.norte(x), z = a + (rampa.sur(x) - a) * k / K; pos.push(x, h(x, z), z); const e = .4, dx = (h(x + e, z) - h(x - e, z)) / (2 * e), dz = (h(x, z + e) - h(x, z - e)) / (2 * e), l = Math.hypot(dx, 1, dz); nor.push(-dx / l, 1 / l, -dz / l); }
+    for (let i = 0; i < X.length - 1; i++) for (let k = 0; k < K; k++) { const a = i * (K + 1) + k, b = a + K + 1; ix.push(a, a + 1, b, b, a + 1, b + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(ix); const o = new THREE.Mesh(g, materialSuelo(2)); o.receiveShadow = true; o.renderOrder = 2; grupo.add(o); }
   escena.add(grupo); crearSardinel(tabla, escena); return grupo;
 }
 

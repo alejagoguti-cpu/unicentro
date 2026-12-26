@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 
 export const U = {
-  uT: { value: 0 }, uMojado: { value: 1 }, uLluvia: { value: 1 }, uNoche: { value: .35 }, uCie: { value: null }, uTer: { value: null }, uSdf: { value: null }, uCls: { value: null },
+  uT: { value: 0 }, uMojado: { value: 1 }, uLluvia: { value: 1 }, uNoche: { value: .35 }, uCie: { value: null }, uTer: { value: null }, uSdf: { value: null }, uCls: { value: null }, uLote: { value: null }, uLoteA: { value: null },
   uOrto: { value: null }, uEnt: { value: null }, uDetC: { value: null }, uDetN: { value: null }, uPhi: { value: new THREE.Vector2(1, 0) }, uDes: { value: .14 }, uCalidad: { value: 2 }, uHuecos: { value: .5 }, uSomb: { value: null }, uSolM: { value: new THREE.Matrix4() }, uSolOn: { value: 0 },
 };
 export const HI = 614.4, HO = 864.4, G = n => (Number.isInteger(n) ? n + '.' : +n.toFixed(5) + '');

@@ -5,7 +5,8 @@ import { U } from './luz.js';
 import { crearSuelo, terreno, piso, clase, via, edificado } from './suelo.js';
 import { crearEdificios, muros } from './edificios.js';
 import { quitar } from './fuera.js';
-import { PATIO_HOTEL } from './hotel.js';
+import { PATIO_HOTEL } from './patio.js';
+import { demarcar } from './cruce.js';
 import { FUERA_VECINOS } from './vecinos.js';
 import { Cielo, Lluvia, solEn } from './cielo.js';
 import { Acabado } from './post.js';
@@ -33,13 +34,13 @@ export async function crearMundo(lienzo, cal, avance, extra = []) {
   const recursos = Promise.all([recursosArboles(r), recursosCarros(r), recursosCalle(m), recursosSitios(), recursosLejos(Z), ...extra.map(f => f())]); recursos.catch(() => {});
   const [c1, c2, dc, dn, ent] = await Promise.all(['g/cielo1.webp', 'g/cielo2.webp', 'g/det_c.webp', 'g/det_n.webp', Z + 'ent.webp'].map(D.imagen)); listo('Pavimentando la 15');
   const DC = new D.Capas(r, N.ld, 10), DN = new D.Capas(r, N.ld, 10, { srgb: false }); for (let i = 0; i < 10; i++) { DC.poner(i, await createImageBitmap(dc, 0, i * 1024, 1024, 1024, dec())); DN.poner(i, await createImageBitmap(dn, 0, i * 1024, 1024, 1024, dec())); } DC.mips(); DN.mips(); U.uDetC.value = DC.tex; U.uDetN.value = DN.tex; dc.close(); dn.close();
-  const O = new D.Capas(r, N.lo, 9, { repetir: false }); await Promise.all([...Array(9)].map(async (_, i) => { const b = await D.imagen(`${Z}a${i % 3}${i / 3 | 0}.webp`); O.poner(i, b); b.close(); })); O.mips(); U.uOrto.value = O.tex; U.uEnt.value = D.textura(ent); listo('Levantando fachadas');
+  const O = new D.Capas(r, N.lo, 9, { repetir: false }); await Promise.all([...Array(9)].map(async (_, i) => { const b = await D.imagen(`${Z}a${i % 3}${i / 3 | 0}.webp`); O.poner(i, b); b.close(); })); O.mips(); U.uOrto.value = O.tex; U.uEnt.value = D.textura(ent); { const [a, b] = await Promise.all([D.imagen(Z + 'lote.webp'), D.imagen(Z + 'lote_a.webp')]); U.uLote.value = D.textura(a); U.uLoteA.value = D.textura(b, { srgb: false }); } listo('Levantando fachadas');
   const F = new D.Capas(r, N.lf, m.fotos.length + 8), cargar = async (C, i, u) => { const b = await D.imagen(u); C.poner(i, b); b.close(); }, d3 = n => String(n).padStart(3, '0');
   await Promise.all([...m.fotos.map((id, i) => cargar(F, i, `g/f/${d3(id)}.webp`)), ...[...Array(8)].map((_, i) => cargar(F, m.fotos.length + i, `g/f/m${i}.webp`))]); F.mips();
   const BJ = new D.Capas(r, N.lb, m.bajos.length, { alto: N.lb / 2 }); await Promise.all(m.bajos.map((id, i) => cargar(BJ, i, `g/b/${d3(id)}.webp`))); BJ.mips(); listo('Sembrando los árboles del censo');
   crearSuelo(t, esc, m); await resp(); crearEdificios(t, esc, F.tex, m, capas, BJ.tex); listo('Parqueando carros'); await resp();
   const [RA, RV, RC, RS, RL] = await recursos; const bosque = new Bosque(esc, t, RA, cal); listo('Colgando cables'); await resp();
-  const carros = new Carros(esc, t, RV, cal, m); await resp(); carros.estacionar(PATIO_HOTEL); const calle = new Calle(esc, t, RC, m, carros, cal); listo('Abriendo el hotel'); await resp();
+  const carros = new Carros(esc, t, RV, cal, m); await resp(); carros.estacionar(PATIO_HOTEL); demarcar(esc, cal); const calle = new Calle(esc, t, RC, m, carros, cal); listo('Abriendo el hotel'); await resp();
   const sitios = new Sitios(esc, t, RS, calle, RC, F.tex, m, capas, cal); listo('Subiendo los cerros'); await resp();
   const cielo = new Cielo(r, esc, D.textura(c1, { repetir: true }), D.textura(c2, { repetir: true })), llu = new Lluvia(esc, N.llu), A = new Acabado(r, cal), lejos = new Lejos(esc, RL, cielo); listo('Llamando la lluvia'); cortar();
 

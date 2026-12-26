@@ -1,0 +1,54 @@
+// Patio de La Fontana según las fotos: rampa de servicio con muros de piedra, plataforma de listones, portería, topes, conos y bolardos.
+import * as THREE from 'three';
+import { terreno as T, llano, rampa } from './suelo.js';
+import { Pieza } from './piezas.js';
+import { Obra, materialesObra, az } from './obra.js';
+
+const PIEDRA = [.142, .122, .108], TAPA = [.262, .205, .172], LAD = [.50, .315, .215];
+export const setoE = x => -288.75 + .083 * (x + 250); // eje de la reja oriental
+const enF = (u, w) => [-258 + .9817 * u + .1906 * w, -307.7 - .1906 * u + .9817 * w], PQ = [1.7, 4.4, 7.1, 9.8, 12.5], sur = k => { const x = -246.9 + k * 2.46; return [x, setoE(x) - .72 - 3.35]; };
+// junto a la fachada, de trompa al patio; contra el seto, de cola a la reja; camiones en el patio de maniobras
+export const PATIO_HOTEL = [...PQ.map((u, i) => [...enF(u, 4.9 + [0, .2, -.1, .1, 0][i]), .19 + [-.05, .05, -.03, .04, 0][i], ['suv', 'mazda', 'hatch', 'suv', 'wagon'][i], ['plata', 'negro', 'blanco', 'negro', 'blanco'][i]]),
+  ...[[0, 'sedan', 'plata'], [5, 'mazda', 'negro'], [10, 'hatch', 'blanco'], [13, 'suv', 'gris']].map(([k, m, c]) => [...sur(k), Math.PI + .05, m, c]), [-203.4, -291.2, 1.5, 'minivan', 'blanco'], [-203.6, -288.3, 1.5, 'furgon', 'blanco'], [-284.7, -301.2, -1.52, 'furgon', 'cielo'], [-299.4, -298.6, -1.46, 'furgon', 'blanco']];
+
+export function patio(S, mata) {
+  const o = new Obra(S, { col: LAD }), M = o.M, C = S.calle;
+  // ——— muros de contención de la rampa: piedra oscura en bloques parados, remate de losa y guardarruedas inclinado ———
+  const muro = (a, b, alza = .1, guarda = true) => { const F = o.frente(a, b, PIEDRA), n = Math.max(1, Math.ceil(F.L / 2.4)); for (let i = 0; i < n; i++) { const u0 = F.L * i / n, u1 = F.L * (i + 1) / n, m = F.P((u0 + u1) / 2, 0, -.6), y = llano(m[0], m[2]) + alza, f = F.P((u0 + u1) / 2, 0, .3), h = rampa.hondo(f[0]); F.muro(u0, u1, y - alza - h - .4, y, { tipo: 7 }); F.prisma(u0, u1, y - .13, y + .09, -.46, .05, { tipo: 7, col: TAPA }); }
+    if (guarda) for (let i = 0; i < n * 2; i++) { const u0 = F.L * i / n / 2, u1 = F.L * (i + 1) / n / 2, p = (u, w, h) => { const q = F.P(u, 0, w); return [q[0], (w > .4 ? T(q[0], q[2]) : T(...(r => [r[0], r[2]])(F.P(u, 0, .45)))) + h, q[2]]; }; o.lad.cuad([p(u0, .5, .0), p(u1, .5, 0), p(u1, 0, .30), p(u0, 0, .30)], [F.n[0] * .5, .86, F.n[1] * .5], [[u0, 0, 0, 1], [u1, 0, 0, 1], [u1, .55, 0, .8], [u0, .55, 0, .8]], [7, .4, 0, 0], TAPA); } };
+  const zs = rampa.sur; for (let x = -265; x > -314; x -= 7) { const b = Math.max(-314, x - 7); muro([x, zs(x)], [b, zs(b)]); }
+  const B = rampa.borde; for (let i = 1; i < B.length; i++) muro(B[i - 1], B[i], .1, !(i >= 4 && i <= 6)); // guardarruedas menos en el muelle
+  // cárcamos de drenaje
+  const rejilla = (a, b, w = .42) => { const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz), an = Math.atan2(-dz, dx), n = Math.round(l / .5); for (let i = 0; i < n; i++) { const t = (i + .5) / n, x = a[0] + dx * t, z = a[1] + dz * t, y = T(x, z); M.tono('#0c0c0d', .7, .2, .2).en(x, y + .006, z, an).caja(l / n, .012, w, .001); M.tono('#2c2d2f', .5, .6, .5); for (let k = 0; k < 5; k++) M.en(x + Math.cos(an) * (k / 5 - .4) * .5, y + .018, z - Math.sin(an) * (k / 5 - .4) * .5, an).caja(.035, .016, w, .002); } };
+  rejilla([-286.4, zs(-286.4) - .5], [-286.4, -300.2]); rejilla([-300, zs(-300) - .5], [-300, -299.8]); rejilla([-256.4, -289.3], [-252.4, -289.0]);
+
+  // ——— plataforma de listones de ladrillo sobre el foso de ventilación ———
+  { const ox = -267.4, oz = -299.75, a = .11, W = 5.9, D = 3.0, y = T(ox, oz); M.grupo(ox, y, oz, a, q => { q.tono('#0a0909', 1, 0, .1).en(0, .025, 0).caja(W, .03, D, .002); }); const F = o.frente([ox - Math.cos(a) * W / 2, oz + Math.sin(a) * W / 2], [ox + Math.cos(a) * W / 2, oz - Math.sin(a) * W / 2], TAPA), n = 14; for (let i = 0; i < n; i++) F.prisma(i * W / n + .06, i * W / n + .29, y + .02, y + .17, -D / 2, D / 2, { tipo: 7, col: [.33, .235, .19] }); for (const [u0, u1, w0, w1] of [[-.25, W + .25, D / 2, D / 2 + .32], [-.25, W + .25, -D / 2 - .2, -D / 2]]) F.prisma(u0, u1, y - .3, y + .18, w0, w1, { tipo: 7, col: TAPA }); F.prisma(-.25, 0, y - .3, y + .18, -D / 2, D / 2, { tipo: 7, col: TAPA }); F.prisma(W, W + .25, y - .3, y + .18, -D / 2, D / 2, { tipo: 7, col: TAPA }); }
+  // bolardo de franjas en la punta y extintor en la esquina del café
+  const cil = (x, z, r, h0, h1, c, k = [.6, .1, .5]) => { const y = T(x, z); M.tono(c, ...k).en(x, y + h0, z).cil(r, r, h1 - h0, 14); };
+  for (const [x, z] of [[-263.9, -298.3], [-263.6, -303.0]]) { cil(x, z, .055, 0, .8, '#141416'); for (const h of [.2, .42]) cil(x, z, .058, h, h + .11, '#e0ae12'); cil(x, z, .075, .74, .82, '#141416'); C.estorbo(x, z, .1); }
+  { const x = -264.65, z = -301.0; cil(x, z, .085, .1, .56, '#e2b400', [.35, .1, .5]); cil(x, z, .03, .56, .68, '#1a1a1c'); }
+
+  // ——— portería de ladrillo con ventanas al ingreso ———
+  { const cx = -258.35, cz = -291.95, a = -.115, W = 3.3, D = 3.3, p = (u, v) => [cx + Math.cos(a) * u + Math.sin(a) * v, cz - Math.sin(a) * u + Math.cos(a) * v], y = T(cx, cz), Q = [p(-W / 2, -D / 2), p(-W / 2, D / 2), p(W / 2, D / 2), p(W / 2, -D / 2)];
+    const VA = [[{ a: .55, b: 1.0, c: y + 1.55, d: y + 1.95 }, { a: 1.75, b: 2.75, c: y + 1.35, d: y + 2.05 }], [], [{ a: .5, b: 2.8, c: y + 1.05, d: y + 2.1 }], [{ a: .5, b: 1.3, c: y, d: y + 2.1 }, { a: 1.7, b: 2.8, c: y + 1.25, d: y + 2.1 }]];
+    for (let i = 0; i < 4; i++) { const F = o.frente(Q[i], Q[(i + 1) % 4]), V = VA[i].map(q => ({ ...q, h: .14 })); V.forEach(q => F.ventana(q, { par: q.b - q.a > .9 ? [.5] : [], cor: 3, luz: 1, fondo: 2.4 })); F.muro(0, F.L, y - .3, y + 2.95, { vanos: V }); F.prisma(-.05, F.L + .05, y + 2.72, y + 2.95, -.24, .06, { tipo: 1 }); } o.losa(Q.map(q => [q[0], y + 2.8, q[1]]), { col: [.36, .22, .15] });
+    S.cajas.push([cx, cz, a, W / 2, D / 2, 3]); S.caseta = p(1.0, -D / 2 - .9); S.focos.push([cx, y + 2.2, cz, .6]); M.tono('#121214', .5, .2, .5); const F = o.frente(Q[0], Q[1]); F.barra(.1, .5, y + .2, y + 1.55, 0, .3); }
+  // talanquera levantada y conos
+  { const x = -256.1, z = -293.4, y = T(x, z); M.tono('#2a2c2e', .5, .3, .6).en(x, y + .5, z).caja(.3, 1.0, .3, .03); M.tono('#d9d9d4', .45, .1, .55).en(x + .16, y + 3.1, z, 0, 0, -.06).caja(.08, 4.6, .05, .01); C.estorbo(x, z, .25); }
+  { const cono = new Pieza(); cono.tono('#c9381a', .55, 0, .6).en(0, .02, 0).caja(.38, .04, .38, .01); const R = h => .145 - h * .155, faja = (h0, h1, c) => cono.tono(c, .5, 0, .7).en(0, 0, 0).torno([[R(h0), h0], [R(h1), h1]], 20); faja(.04, .28, '#d9431b'); faja(.28, .42, '#dededa'); faja(.42, .55, '#d9431b'); faja(.55, .65, '#dededa'); faja(.65, .78, '#d9431b'); S.poner([[cono.geo(), 90]], [[-262.7, -296.6], [-261.9, -295.6], [-261.1, -294.6], [-259.6, -294.4]].map(([x, z], i) => { C.estorbo(x, z, .2); return { x, z, y: T(x, z), a: i * 1.3 }; })); }
+  for (let i = 0; i < 9; i++) { const t = i / 8, x = -262.2 + 3 * t, z = -298 + 3.4 * t; M.tono(i % 2 ? '#d9a414' : '#1b1b1c', .75, 0, .6).en(x, T(x, z) + .03, z, .72).caja(.5, .06, .36, .02); }
+
+  // ——— topes: dos azules numerados junto al café y los de caucho negro con amarillo en los demás puestos ———
+  const azul = (x, z, a, n) => { const y = T(x, z); M.tono('#1f63b5', .6, 0, .55).en(x, y + .07, z, a).caja(1.85, .14, .17, .04); const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#f2f2ee'; g.font = '700 58px Arial, sans-serif'; g.textAlign = 'center'; g.fillText(n, 32, 52); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const m = S.malla(new THREE.PlaneGeometry(.13, .13), new THREE.MeshStandardMaterial({ map: t, alphaTest: .5, roughness: .6 }), { sombra: false }); m.position.set(x + Math.sin(a) * .09, y + .07, z + Math.cos(a) * .09); m.rotation.y = a; };
+  azul(-262.2, -303.8, .19, '1'); azul(-258.3, -304.55, .19, '2');
+  const TG = new Pieza(); TG.tono('#161617', .85, 0, .6).en(0, .06, 0).caja(1.75, .12, .15, .03); TG.tono('#d8a015', .7, 0, .6); for (const u of [-.6, 0, .6]) TG.en(u, .062, 0).caja(.26, .121, .154, .03); S.poner([[TG.geo(), 90]], [...PQ.map(u => { const p = enF(u, 2.75); return { x: p[0], z: p[1], y: T(...p), a: .19 }; }), ...[...Array(20)].map((_, k) => { const x = -246.9 + k * 2.46, z = setoE(x) - 1.75; return { x, z, y: T(x, z), a: -.083 }; })]);
+  // andén elevado junto a la fachada
+  { const F = o.frente([-262.6, -306.9], [-242.6, -310.75], TAPA), n = 8; for (let i = 0; i < n; i++) { const u0 = F.L * i / n, u1 = F.L * (i + 1) / n, p = F.P((u0 + u1) / 2, 0, 1), y = T(p[0], p[2]); F.prisma(u0, u1, y - .2, y + .10, -.4, 2.2, { tipo: 7, col: [.24, .185, .155] }); } }
+
+  // ——— ingreso al café: reja negra, aviso y tres arbustos en matera de concreto ———
+  { const px = -263.2, pz = -306.3, a = .15, y = T(px, pz), s = Math.sin(a), k = Math.cos(a), P = (u, w = 0) => [px + k * u + s * w, pz - s * u + k * w]; o.tHierro(); for (const u of [-1.35, 0, 1.5]) { const q = P(u); M.en(q[0], y + 1.15, q[1], a).caja(.09, 2.3, .09, .008); C.estorbo(q[0], q[1], .1); } for (const [u, w] of [[-.68, 1.3], [.75, 1.45]]) { const q = P(u); M.en(q[0], y + 1.5, q[1], a).caja(w, .04, .03, .004); M.en(q[0], y + 1.72, q[1], a).caja(w, .04, .03, .004); M.en(q[0], y + .12, q[1], a).caja(w, .04, .03, .004); const v = new THREE.PlaneGeometry(w, 2); const m = S.malla(v, S.vid, { sombra: false, orden: 7 }); m.position.set(q[0], y + 1.05, q[1]); m.rotation.y = a; for (let i = 0; i < 9; i++) M.en(q[0] + k * (i / 9 - .44) * w, y + 1.61, q[1] - s * (i / 9 - .44) * w, a, 0, i % 2 ? .6 : -.6).caja(.02, .24, .02, .003); }
+    const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#0d0d0f'; g.fillRect(0, 0, 256, 256); g.strokeStyle = g.fillStyle = '#f4f2ec'; g.lineWidth = 7; g.beginPath(); g.arc(122, 96, 34, 0, Math.PI); g.closePath(); g.stroke(); g.beginPath(); g.arc(160, 108, 13, -1.4, 1.6); g.stroke(); g.font = '500 40px Arial, sans-serif'; g.textAlign = 'center'; g.fillText('Plaza Café', 128, 200); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const q = P(.75, .1), m = S.malla(new THREE.PlaneGeometry(.95, .95), new THREE.MeshStandardMaterial({ map: t, roughness: .4 })); m.position.set(q[0], y + .82, q[1]); m.rotation.y = a; const r = P(.75, .06); M.tono('#0d0d0f', .4, .2, .3).en(r[0], y + .82, r[1], a).caja(.98, .98, .05, .01);
+    const AR = [2.35, 3.2, 4.05].map((u, i) => { const w = P(u, .55), h = T(...w) + .08; M.tono('#a9a596', .85, 0, .5).en(w[0], h + .3, w[1], a).caja(.68, .6, .68, .02); S.cajas.push([w[0], w[1], a, .34, .34, 1.6]); return { x: w[0], y: h + .56, z: w[1], a: i * 2, s: .95 + .08 * i }; }); S.poner([[mata(.46, 420, .19, 1.45), 30, S.mHo], [mata(.46, 130, .32, 1.45), 170, S.mHo]], AR, { sombra: false }); }
+  o.montar(materialesObra());
+}
