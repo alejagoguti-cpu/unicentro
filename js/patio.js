@@ -1,7 +1,8 @@
-// Patio de La Fontana según las fotos: rampa de servicio con muros de piedra, plataforma de listones, portería, topes, conos y bolardos.
+// Patio del hotel según las fotos: rampa de servicio con muros de piedra, plataforma de listones, portería, topes, conos y bolardos.
 import * as THREE from 'three';
 import { terreno as T, llano, rampa } from './suelo.js';
 import { Pieza } from './piezas.js';
+import { canal } from './canal.js';
 import { anden } from './paradero.js';
 import { Obra, materialesObra, az } from './obra.js';
 
@@ -53,7 +54,7 @@ export function patio(S, mata) {
   // ——— ingreso al café: reja negra, aviso y tres arbustos en matera de concreto ———
   { const px = -263.2, pz = -306.3, a = .15, y = T(px, pz), s = Math.sin(a), k = Math.cos(a), P = (u, w = 0) => [px + k * u + s * w, pz - s * u + k * w]; o.tHierro(); for (const u of [-1.35, 0, 1.5]) { const q = P(u); M.en(q[0], y + 1.15, q[1], a).caja(.09, 2.3, .09, .008); C.estorbo(q[0], q[1], .1); } for (const [u, w] of [[-.68, 1.3], [.75, 1.45]]) { const q = P(u); M.en(q[0], y + 1.5, q[1], a).caja(w, .04, .03, .004); M.en(q[0], y + 1.72, q[1], a).caja(w, .04, .03, .004); M.en(q[0], y + .12, q[1], a).caja(w, .04, .03, .004); const v = new THREE.PlaneGeometry(w, 2); const m = S.malla(v, S.vid, { sombra: false, orden: 7 }); m.position.set(q[0], y + 1.05, q[1]); m.rotation.y = a; for (let i = 0; i < 9; i++) M.en(q[0] + k * (i / 9 - .44) * w, y + 1.61, q[1] - s * (i / 9 - .44) * w, a, 0, i % 2 ? .6 : -.6).caja(.02, .24, .02, .003); }
     const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#0d0d0f'; g.fillRect(0, 0, 256, 256); g.strokeStyle = g.fillStyle = '#f4f2ec'; g.lineWidth = 7; g.beginPath(); g.arc(122, 96, 34, 0, Math.PI); g.closePath(); g.stroke(); g.beginPath(); g.arc(160, 108, 13, -1.4, 1.6); g.stroke(); g.font = '500 40px Arial, sans-serif'; g.textAlign = 'center'; g.fillText('Plaza Café', 128, 200); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const q = P(.75, .1), m = S.malla(new THREE.PlaneGeometry(.95, .95), new THREE.MeshStandardMaterial({ map: t, roughness: .4 })); m.position.set(q[0], y + .82, q[1]); m.rotation.y = a; const r = P(.75, .06); M.tono('#0d0d0f', .4, .2, .3).en(r[0], y + .82, r[1], a).caja(.98, .98, .05, .01);
-    const AR = [2.35, 3.2, 4.05].map((u, i) => { const w = P(u, .55), h = T(...w) + .08; M.tono('#a9a596', .85, 0, .5).en(w[0], h + .3, w[1], a).caja(.68, .6, .68, .02); S.cajas.push([w[0], w[1], a, .34, .34, 1.6]); return { x: w[0], y: h + .56, z: w[1], a: i * 2, s: .95 + .08 * i }; }); S.poner([[mata(.46, 420, .19, 1.45), 30, S.mHo], [mata(.46, 130, .32, 1.45), 170, S.mHo]], AR, { sombra: false }); }
-  anden(S);
+    const AR = [2.35, 3.2, 4.05].map((u, i) => { const w = P(u, .55), h = T(...w) + .08; M.tono('#a9a596', .85, 0, .5).en(w[0], h + .3, w[1], a).caja(.68, .6, .68, .02); S.cajas.push([w[0], w[1], a, .34, .34, 1.6]); return { x: w[0], y: h + .56, z: w[1], a: i * 2, s: .95 + .08 * i }; }); S.poner([[mata(.46, 420, .19, 1.45), 30, S.pl.rama], [mata(.46, 130, .32, 1.45), 170, S.pl.rama]], AR, { sombra: false }); }
+  anden(S); canal(S);
   o.montar(materialesObra());
 }

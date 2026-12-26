@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { Actor, paraguas, paloma } from './gente.js';
 import { via, clase } from './suelo.js';
 
-export const CARAS = ['Male_Adult_12', 'Female_Adult_07', 'Business_Male_02', 'Female_Adult_04', 'Male_Adult_14', 'Female_Adult_01', 'Female_Adult_12', 'Sports_Male_01', 'Male_Adult_18', 'Female_Adult_06', 'Construction_Male_07', 'Female_Adult_13'];
+export const CARAS = ['Male_Adult_12', 'Female_Adult_07', 'Business_Male_02', 'Female_Adult_04', 'Male_Adult_14', 'Female_Adult_01', 'Female_Adult_12', 'Male_Adult_18', 'Female_Adult_06', 'Construction_Male_07', 'Female_Adult_13'];
 const TELAS = ['#1d1f24', '#6e1c27', '#1f4a3a', '#a8802a', '#2b3f73', '#17181b', '#54305e'], AR = new THREE.Vector3(0, 1, 0), dv = new THREE.Vector3(), qz = new THREE.Quaternion(), mez = THREE.MathUtils.lerp;
 export const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), hacia = (a, b) => Math.atan2(b.x - a.x, b.z - a.z), difa = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a)), gira = (a, b, k) => a + difa(a, b) * Math.min(1, k);
 export const empuna = (u, a, d, ab) => { u.visible = true; u.position.setFromMatrixPosition(a.h.R_Hand.matrixWorld); dv.set(...d).normalize().applyQuaternion(a.root.getWorldQuaternion(qz)); u.quaternion.setFromUnitVectors(AR, dv); u.userData.abrir(ab); };

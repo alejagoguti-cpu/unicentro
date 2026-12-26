@@ -1,10 +1,11 @@
-// Sitios propios del barrio: el centro comercial Unicentro y el Hotel Estelar La Fontana, pieza por pieza.
+// Sitios propios del barrio: el centro comercial Unicentro y el Hotel InterContinental, pieza por pieza.
 import * as THREE from 'three';
 import { U, parchar } from './luz.js';
 import { terreno, piso, edificado, ORTO } from './suelo.js';
 import { imagen, textura } from './datos.js';
 import { Pieza, Racimo, materialPieza, mirada } from './piezas.js';
 import { VIDRIO, materialRotulo, lamina } from './calle.js';
+import { recursosPlantas } from './plantas.js';
 import { fontana } from './fontana.js';
 import { vecinos } from './vecinos.js';
 
@@ -23,14 +24,15 @@ const cascada = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: 
   fragmentShader: `varying vec2 q; uniform float uT; float h(vec2 p){ vec3 a = fract(vec3(p.xyx) * .1031); a += dot(a, a.yzx + 33.33); return fract((a.x + a.y) * a.z); } float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
     void main(){ float y = q.y, t = uT * 3.2; float s = n(vec2(q.x * 26., y * 1.5 + t * .5)) * .5 + n(vec2(q.x * 61. + 5., y * 3.5 + t)) * .35 + n(vec2(q.x * 130., y * 9. + t * 2.2)) * .3; float a = smoothstep(.45 + .1 * y, .85, s); float g = smoothstep(.72, .95, n(vec2(q.x * 95., y * 16. + t * 4.))); a = max(a * .62, g * .75 * smoothstep(.1, .6, y)); gl_FragColor = vec4(vec3(.52, .56, .58) * (.6 + .7 * g), a * smoothstep(0., .04, y)); }` });
 
-export async function recursosSitios() { const h = textura(await imagen('g/hojas.webp')); h.flipY = false; return { hojas: h }; }
+const volteada = im => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16; return t; };
+export async function recursosSitios() { const [im, plantas, av] = await Promise.all([imagen('g/hojas.webp'), recursosPlantas(), imagen('g/hotel.webp')]), h = textura(im); h.flipY = false; return { hojas: h, plantas, aviso: volteada(av) }; }
 
 export class Sitios {
   constructor(escena, tabla, r, calle, rc, fac, meta, capas, cal = 2) {
     this.R = []; this.u = [1e9, 0, 0]; this.d = new V3(); this.f = cal > 1 ? 1 : cal > 0 ? .75 : .5; this.pisos = []; this.cajas = []; this.focos = []; const mP = this.mP = materialPieza(), nf = meta.fotos.length, F = this.f; this.calle = calle; this.escena = escena; this.rc = rc;
     this.poner = (lods, P, o) => { if (!P.length) return; const q = new Racimo(escena, lods.map(([g, d, m]) => [g, d * F, m]), mP, P, o); this.R.push(q); return q; }; this.malla = (g, m = mP, o = {}) => { const q = new THREE.Mesh(g instanceof Pieza ? g.geo() : g, m); q.castShadow = o.sombra !== false; q.receiveShadow = true; if (o.orden) q.renderOrder = o.orden; escena.add(q); return q; };
     this.ladrillo = deFoto(fac, nf, 1.65, '#b58d76', { croma: .3 }); this.piedra = deFoto(U.uDetC.value, 6, .9, '#6f6146'); this.concreto = deFoto(fac, nf + 6, 3, '#8f8b82'); this.teja = deFoto(U.uDetC.value, 7, 1.1, '#87503c'); this.vid = VIDRIO(); this.rot = calle.mr; this.lona = new Map();
-    this.fuentes = []; this.unicentro(); fontana(this, tabla, r, meta, capas); vecinos(this); this.navidad();
+    this.pl = r.plantas; this.fuentes = []; this.unicentro(); fontana(this, tabla, r, meta, capas); vecinos(this); this.navidad();
   }
   tela(color) { if (this.lona.has(color)) return this.lona.get(color); const m = parchar(new THREE.MeshStandardMaterial({ color, roughness: .75, side: THREE.DoubleSide }), { clave: 'lona', color: 'diffuseColor.rgb *= .78 + .36 * fbm(vW.xz * 1.3 + vW.yy); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.55, .52, .44), smoothstep(.5, .8, fbm(vW.xz * .8 + 7.)) * .6);', rugosidad: 'roughnessFactor = mix(.75, .35, uMojado);', emision: 'totalEmissiveRadiance += diffuseColor.rgb * .10;' }); this.lona.set(color, m); return m; }
   // sombrilla o carpa: gajos combados entre las varillas

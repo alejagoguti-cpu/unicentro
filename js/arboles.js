@@ -1,4 +1,5 @@
 // Árboles del censo de Bogotá: racimos de hojas fotografiadas sobre troncos escaneados; a lo lejos, estampas horneadas al cargar.
+import { alCanal, coseno } from './eje.js';
 import * as THREE from 'three';
 import { mirada, LOD } from './piezas.js';
 import { U, HI, parchar } from './luz.js';
@@ -111,6 +112,7 @@ export class Bosque {
   constructor(escena, tabla, r, cal = 2) {
     const p = tabla('arb'), h = tabla('arh'), N = this.N = p.n; this.x = new Float32Array(N); this.z = new Float32Array(N); this.y = new Float32Array(N); this.h = new Float32Array(N); this.g = new Uint8Array(N); this.sd = new Float32Array(N); this.r = r; this.cal = cal; this.malla = new Map(); this.u = [1e9, 0, 0];
     for (let i = 0; i < N; i++) { let x = p[0][i] / 32, z = p[1][i] / 32; const e = h[1][i], a = Math.abs(Math.sin(i * 12.9898 + 4.1) * 43758.5453) % 1; this.x[i] = x; this.z[i] = z; this.y[i] = terreno(x, z) - .06; this.h[i] = h[0][i] / 6 * (e === 7 ? 1 : 1) * (.94 + .14 * a); this.sd[i] = a; const v = VAR[e]; this.g[i] = v[(a * 97 | 0) % v.length]; // andén del hotel: solo quedan los dos árboles que se ven en las fotos
+      { const d = alCanal(x, z); if (Math.abs(d) < 4.7) { z += ((d < 0 ? -1 : 1) * (4.8 + .7 * a) - d) / coseno(x); this.z[i] = z; this.y[i] = terreno(x, z) - .1; } } // ningún árbol crece dentro del concreto
       if (x > -322 && x < -186 && z > -294 && z < -276.5 && z < -277.25 + .1054 * (x + 185) + .3) { if (Math.abs(x + 234.4) < .3) { x = -241.2; z = -284.3; this.h[i] = 6.8; this.g[i] = 5; } else if (Math.abs(x + 300) < .3) { z = -291.6; this.h[i] = 6; this.g[i] = 4; } else if (this.h[i] < 5) { x = 9e3; z = 9e3; this.h[i] = .01; } this.x[i] = x; this.z[i] = z; this.y[i] = x > 8e3 ? -50 : terreno(x, z) - .06; }
       const k = Math.floor(x / 8) * 4096 + Math.floor(z / 8); let l = this.malla.get(k); if (!l) this.malla.set(k, l = []); l.push(i); }
     this.D = cal > 1 ? [48, 135, 1300] : cal > 0 ? [30, 90, 900] : [18, 60, 600]; const cap = cal > 1 ? [150, 620] : cal > 0 ? [70, 300] : [30, 140]; const mat = materialArbol(r.H.tex, r.C.tex);

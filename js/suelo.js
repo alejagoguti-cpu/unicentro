@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { U, HI, HO, G, parchar } from './luz.js';
 import { datos } from './datos.js';
+import { TRAMOS, BORDE, CORTES, centro, coseno, alCanal, hondura, datosEje } from './eje.js';
 
 const NT = 227, PT = 8, T0 = -904;
 let ter, sdf, cls, alt, nAlt;
@@ -16,7 +17,7 @@ function terBi(x, z) { // bicúbico suave (Catmull-Rom) para que no se vean face
 // rampa de servicio del hotel: baja desde el patio hasta el patio de maniobras y vuelve a salir a la calle 127 (medida en el ortofoto)
 const RX = [-314, -265], ND = [[-314, -302.6], [-306, -302.6], [-302.5, -300.4], [-290.6, -299.9], [-290.5, -303.0], [-279.1, -303.0], [-279, -298.9], [-272, -297.9], [-265, -297.3]];
 export const rampa = { x0: RX[0], x1: RX[1], borde: ND, sur: x => -292.6 + .1156 * (x + 265), norte: x => { for (let i = 1; i < ND.length; i++) if (x <= ND[i][0]) { const a = ND[i - 1], b = ND[i]; return a[1] + (b[1] - a[1]) * Math.max(0, x - a[0]) / (b[0] - a[0]); } return ND.at(-1)[1]; }, hondo: x => { const s = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }; return 1.85 * Math.min(s((-265 - x) / 22), s((x + 314) / 13)); }, dentro: (x, z) => x > RX[0] && x < RX[1] && z < rampa.sur(x) && z > rampa.norte(x) };
-export function terreno(x, z) { return rampa.dentro(x, z) ? llano(x, z) - rampa.hondo(x) : llano(x, z); }
+export function terreno(x, z) { if (z < -215 && z > -360) { const d = Math.abs(alCanal(x, z)); if (d < BORDE) return llano(x, z) - hondura(d); } return rampa.dentro(x, z) ? llano(x, z) - rampa.hondo(x) : llano(x, z); }
 export function llano(x, z) {
   const u = Math.min(Math.max((x - T0) / PT, 0), NT - 1.001), v = Math.min(Math.max((z - T0) / PT, 0), NT - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j, o = j * NT + i;
   return (ter[o] * (1 - a) + ter[o + 1] * a) * (1 - b) + (ter[o + NT] * (1 - a) + ter[o + NT + 1] * a) * b;
@@ -25,7 +26,9 @@ export function via(x, z) { // distancia firmada al borde de la calzada en metro
   const u = (x + HI) / (HI * 2) * 2048 - .5, v = (z + HI) / (HI * 2) * 2048 - .5; if (u < 0 || v < 0 || u > 2046 || v > 2046) return -2;
   const i = u | 0, j = v | 0, a = u - i, b = v - j, o = j * 2048 + i; return ((sdf[o] * (1 - a) + sdf[o + 1] * a) * (1 - b) + (sdf[o + 2048] * (1 - a) + sdf[o + 2049] * a) * b - 128) / 50;
 }
-export const clase = (x, z) => { const i = (x + HI) / (HI * 2) * 2048 | 0, j = (z + HI) / (HI * 2) * 2048 | 0; return i < 0 || j < 0 || i > 2047 || j > 2047 ? 12 : cls[j * 2048 + i]; };
+const claseFoto = (x, z) => { const i = (x + HI) / (HI * 2) * 2048 | 0, j = (z + HI) / (HI * 2) * 2048 | 0; return i < 0 || j < 0 || i > 2047 || j > 2047 ? 12 : cls[j * 2048 + i]; };
+// el canal es concreto (13) y todo el separador que lo rodea es pasto (9), aunque la foto aérea tenga sombra de árboles
+export const clase = (x, z) => { const c = claseFoto(x, z); if (z > -215 || z < -360 || c === 12) return c; const d = Math.abs(alCanal(x, z)); return d < 4.2 ? 13 : d < 13 && via(x, z) < 0 ? 9 : c; };
 export function piso(x, z) { const d = via(x, z), y = terreno(x, z); return y - .14 * Math.min(1, Math.max(0, d * 5 + .5)); }
 export const edificado = (x, z) => { const i = (x + HO) / (HO * 2) * nAlt | 0, j = (z + HO) / (HO * 2) * nAlt | 0; return i < 0 || j < 0 || i >= nAlt || j >= nAlt ? 0 : alt[j * nAlt + i] * .4; };
 
@@ -46,6 +49,10 @@ const SUELO_F = /* glsl */`
 ${ORTO}
 uniform float uCapa; // 1 andén, 0 calzada, 2 rampa
 uniform sampler2D uLote, uLoteA; const vec4 LOTE = vec4(-256., -342., 84., 64.);
+uniform highp sampler2D uCanal;
+float canalD(vec2 p){ // distancia con signo al eje del canal; 99 donde va cubierto
+  if (p.y > -215. || p.y < -360. || !(${TRAMOS.map(t => `p.x > ${G(t[0])} && p.x < ${G(t[1])}`).join(' || ')})) return 99.;
+  float u = p.x + 620.; int i = int(floor(u)); vec2 a = mix(texelFetch(uCanal, ivec2(i, 0), 0).rg, texelFetch(uCanal, ivec2(i + 1, 0), 0).rg, fract(u)); return (p.y - a.x) * a.y; }
 float nRampa(float x){ if (x < -306.00) return mix(-302.60, -302.60, (x - (-314.00)) / 8.00); if (x < -302.50) return mix(-302.60, -300.40, (x - (-306.00)) / 3.50); if (x < -290.60) return mix(-300.40, -299.90, (x - (-302.50)) / 11.90); if (x < -290.50) return mix(-299.90, -303.00, (x - (-290.60)) / 0.10); if (x < -279.10) return mix(-303.00, -303.00, (x - (-290.50)) / 11.40); if (x < -279.00) return mix(-303.00, -298.90, (x - (-279.10)) / 0.10); if (x < -272.00) return mix(-298.90, -297.90, (x - (-279.00)) / 7.00); if (x < -265.00) return mix(-297.90, -297.30, (x - (-272.00)) / 7.00); return -297.3; }
 const vec4 MATS[15] = vec4[15](${MATS.map(m => `vec4(${m.map(v => v.toFixed(3)).join(',')})`).join(',')});
 vec3 gN; float gRug, gCharco;
@@ -55,13 +62,14 @@ float charco(vec2 p, float h, float k, float borde){
   float cuneta = smoothstep(.62, .05, borde) * step(0., borde) * smoothstep(.34, .6, vn(p * .21 + 9.)); return clamp(max(c, cuneta * .95) * uMojado * step(.3, k), 0., 1.);
 }
 `;
+let tEje; const eje = () => { if (!tEje) { const q = datosEje(); tEje = { value: datos(q.a, q.n, 1, THREE.RGBAFormat, THREE.FloatType) }; } return tEje; };
 export function materialSuelo(capa) {
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 });
   return parchar(m, {
-    clave: 'suelo' + capa, uni: { uCapa: { value: capa }, uLote: U.uLote, uLoteA: U.uLoteA }, fCab: SUELO_F,
+    clave: 'suelo' + capa, uni: { uCapa: { value: capa }, uCanal: eje(), uLote: U.uLote, uLoteA: U.uLoteA }, fCab: SUELO_F,
     color: `
       vec2 p = vW.xz; float dv = viaEn(p), dist = length(vW - cameraPosition);
-      if (uCapa > .5 && dv > 0.) discard;
+      if (uCapa > .5 && uCapa < 2.5 && dv > 0.) discard; float cds = canalD(p), cd = abs(cds), pasto = 0., agua = 0.; if (uCapa < 1.5 && cd < 5.68) discard;
       if (uCapa < 1.5 && p.x > -314. && p.x < -265. && p.y < -292.6 + .1156 * (p.x + 265.) && p.y > nRampa(p.x)) discard;
       float pat = 0., lote = 0.; vec2 ul = (p - LOTE.xy) / LOTE.zw; if (uCapa > .5 && all(greaterThan(ul, vec2(0.))) && all(lessThan(ul, vec2(1.)))) lote = textureLod(uLoteA, ul, 0.).r;
       vec3 base = orto(p); float lum = dot(base, vec3(.3, .59, .11));
@@ -95,7 +103,17 @@ export function materialSuelo(capa) {
           vec2 e3 = min(f, 1. - f) * S2; c = mix(c, c * .46, kf * (1. - smoothstep(jt * .5, jt + fw * .7, min(e3.x, e3.y))));
           vec2 tp = p - vec2(-278.6, -289.9); float ta = length(tp); if (ta < .37) c = vec3(.15, .148, .143) * (ta > .33 ? .5 : .85 + .3 * step(0., sin(tp.x * 90.) * sin(tp.y * 90.)));
           c *= (.74 + .46 * mu) * (.9 + .2 * mf); c = mix(c, c * vec3(.55, .54, .52), .7 * smoothstep(.62, .80, fbm(p * .55 + 21.))); base = c * 1.02; } }
-      vec4 M = MATS[cl]; float verde = pat > .5 ? 0. : smoothstep(.012, .05, cruda.g - max(cruda.r * .98, cruda.b)); if (cl == 9 && verde < .15 && lum > .1) M = MATS[10]; if (cl == 0 || cl == 12) M = verde > .4 ? MATS[9] : M;
+      vec4 M = MATS[cl]; 
+      if (uCapa > .5 && cl != 12 && cd < 13.) { // separador de la 127
+        if (cd > 4.24 + .22 * (vn(p * 2.3) - .5)) { pasto = 1.; pat = 0.; cl = 9; float g1 = fbm(p * .33 + 5.), g2 = vn(p * 3.1); vec3 g = mix(vec3(.088, .118, .034), vec3(.165, .160, .066), smoothstep(.38, .72, g1 + (g2 - .5) * .25)); g = mix(g, vec3(.15, .115, .078), .7 * smoothstep(.70, .82, fbm(p * .5 + 33.))); base = g * (.78 + .4 * g2); }
+        else { cl = 13; pat = 1.; float a = p.x / .985, fw = max(fwidth(p.x), fwidth(p.y)), jt = 0., m1 = fbm(vec2(a * .6, cds * .9)), m2 = fbm(vec2(a * 2.3, cds * .35) + 11.), fi = vn(p * 17.); vec3 c;
+          float lin = 1. - smoothstep(.05, .30, fw);
+          if (cd > 1.9) { float sl = floor(a / 2.4 + (cds > 0. ? .37 : 0.)), fj = fract(a / 2.4 + (cds > 0. ? .37 : 0.)) * 2.4, r = h21(vec2(sl, cd > 3.02 ? 1. : 2.) + step(0., cds) * 7.); c = vec3(.142, .134, .122) * (.74 + .46 * r); c *= .52 + .85 * m2; c = mix(c, vec3(.060, .056, .048), .55 * smoothstep(.52, .74, fbm(vec2(a * 3.4, cd * .5) + 50.))); c = mix(c, vec3(.075, .072, .066), .75 * smoothstep(2.6, 1.9, cd + .5 * m1)); c = mix(c, vec3(.28, .27, .25), .35 * smoothstep(3.7, 4.1, cd)); jt = max(1. - smoothstep(.012, .03 + fw, min(fj, 2.4 - fj)), 1. - smoothstep(.012, .03 + fw, abs(cd - 3.02))); }
+          else { float fj = fract(a / 4.8) * 4.8; c = mix(vec3(.315, .285, .235), vec3(.215, .198, .168), smoothstep(.3, .7, m1)); c *= .8 + .4 * m2; jt = 1. - smoothstep(.012, .03 + fw, min(fj, 4.8 - fj)); c = mix(c, vec3(.075, .078, .055), .85 * smoothstep(.45, 0., cd - .86 - .5 * m2)); }
+          c = mix(c, c * .35, jt * .85 * lin); c *= .86 + .28 * fi;
+          float hi = smoothstep(.50, .66, fbm(vec2(a * .31, 3.) + step(0., cds) * 9.)) * smoothstep(.34, .10, abs(cd - 1.86) + .25 * (vn(p * 6.) - .5)); hi = max(hi, .8 * jt * step(1.9, cd) * smoothstep(.55, .7, vn(p * 1.9 + 4.))); c = mix(c, vec3(.055, .10, .024) * (.6 + .9 * vn(p * 13.)), hi); // maleza en las juntas
+          agua = 1. - smoothstep(-.05, .04, cd - .70 - .34 * (vn(vec2(a * .42, 1.)) - .45) - .10 * (vn(p * 3.3) - .5)); if (cd > .86) agua *= .75; base = mix(c, vec3(.022, .027, .022), agua); } }
+      float verde = pasto > .5 ? 1. : pat > .5 ? 0. : smoothstep(.012, .05, cruda.g - max(cruda.r * .98, cruda.b)); if (cl == 9 && verde < .15 && lum > .1) M = MATS[10]; if (cl == 0 || cl == 12) M = verde > .4 ? MATS[9] : M;
       if (cl == 10 && verde > .55) M = MATS[9];
       if (cl == 7 && h21(floor((p + 17.) / 74.)) > .3) M.xy = vec2(1., 2.45); // la mayoría de andenes son de losa lisa
       bool pieza = M.x > .5 && M.x < 4.5; vec2 q = pieza ? vec2(dot(p, uPhi), dot(p, vec2(-uPhi.y, uPhi.x))) : p;
@@ -115,6 +133,7 @@ export function materialSuelo(capa) {
       float jun = smoothstep(.55, .0, abs(dv)); base *= 1. - .32 * jun * (.5 + .5 * vn(p * 3.));
       float moj = uMojado * mix(1., .55, smoothstep(.6, 1., M.w) * step(8.5, float(cl)) * step(float(cl), 9.5));
       gCharco = charco(p, hd, M.z, dv); gCharco = max(gCharco, smoothstep(.3, .7, hueco) * uMojado);
+      if (cd < 13.) gCharco *= cd > 1.9 && uCapa > 2.5 ? 0. : uMojado; gCharco = max(gCharco, agua);
       base *= mix(1., cl == 9 ? .74 : .56, moj); base = mix(base, base * vec3(.62, .6, .56), gCharco);
       gRug = mix(M.w, cl == 9 ? .7 : .38 + .3 * (1. - hd), moj); gRug = mix(gRug, .045, gCharco); gAO = mix(1., .62 + .5 * hd, cerca * (1. - gCharco));
       diffuseColor.rgb = base;`,
@@ -148,6 +167,10 @@ export function crearSuelo(tabla, escena, meta) {
   { // superficie de la rampa
     const pos = [], nor = [], ix = [], N = 98, K = 8, X = [...Array(N + 1)].map((_, i) => RX[0] + (RX[1] - RX[0]) * i / N).concat([-290.55, -279.05]).sort((a, b) => a - b), h = (x, z) => llano(x, z) - rampa.hondo(x); for (const x of X) for (let k = 0; k <= K; k++) { const a = rampa.norte(x), z = a + (rampa.sur(x) - a) * k / K; pos.push(x, h(x, z), z); const e = .4, dx = (h(x + e, z) - h(x - e, z)) / (2 * e), dz = (h(x, z + e) - h(x, z - e)) / (2 * e), l = Math.hypot(dx, 1, dz); nor.push(-dx / l, 1 / l, -dz / l); }
     for (let i = 0; i < X.length - 1; i++) for (let k = 0; k < K; k++) { const a = i * (K + 1) + k, b = a + K + 1; ix.push(a, a + 1, b, b, a + 1, b + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(ix); const o = new THREE.Mesh(g, materialSuelo(2)); o.receiveShadow = true; o.renderOrder = 2; grupo.add(o); }
+  { // canal de la 127: sección barrida sobre el eje
+    const M3 = materialSuelo(3), V = [...CORTES].reverse().map(d => [-d, 1]).concat(CORTES.slice(1).map(d => [d, 1])).map(q => q[0]), nd = V.map((d, i) => { const e = Math.abs(d), s = Math.sign(d), b = e === 1.901 || e === 4.101 ? .01 : -.01, u = Math.min(BORDE - .001, Math.max(0, e + b)); return -s * (hondura(u + .008) - hondura(Math.max(0, u - .008))) / (u + .008 - Math.max(0, u - .008)); }); // pendiente de y según d
+    for (const [x0, x1] of TRAMOS) for (let xa = x0; xa < x1 - .01; xa += 70) { const xb = Math.min(x1, xa + 70), n = Math.max(2, Math.round((xb - xa) / 1.4)), pos = [], nor = [], ix = []; for (let i = 0; i <= n; i++) { const x = xa + (xb - xa) * i / n, zc = centro(x), k = coseno(x), p = -(centro(x + .5) - centro(x - .5)); V.forEach((d, j) => { const z = zc + d / k; pos.push(x, llano(x, z) - hondura(d), z); const g = nd[j], ux = p * k, uz = k, l = Math.hypot(g, 1); nor.push(-g * ux / l, 1 / l, -g * uz / l); }); }
+      const m = V.length; for (let i = 0; i < n; i++) for (let j = 0; j < m - 1; j++) { const a = i * m + j, b = a + m; ix.push(a, a + 1, b, b, a + 1, b + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(ix); const o = new THREE.Mesh(g, M3); o.receiveShadow = true; o.renderOrder = 2; grupo.add(o); } }
   escena.add(grupo); crearSardinel(tabla, escena); return grupo;
 }
 

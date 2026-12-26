@@ -1,4 +1,5 @@
 // Lo que llena la calle bogotana: postes, enredo de cables, luminarias, semáforos, avisos, placas, paraderos, canecas, tanques y basura.
+import { alCanal } from './eje.js';
 import { modulo, testeros, LETRERO, DEL_HOTEL } from './paradero.js';
 import * as THREE from 'three';
 import { U, HI, parchar } from './luz.js';
@@ -79,7 +80,7 @@ export class Calle {
     this.cal = cal; this.meta = meta; this.r = r; this.carros = carros; this.u = [1e9, 0, 0]; this.R = []; this.malla = new Map(); this.d = new V3(); this.f = cal > 1 ? 1 : cal > 0 ? .72 : .48; const mP = materialPieza(), F = this.f, poner = (lods, P, o) => { if (!P.length) return null; const R = new Racimo(escena, lods.map(([g, d, m, c]) => [g, d * F, m, c]), mP, P, o); this.R.push(R); return R; };
     this.mr = materialRotulo(r.rot); const mr = this.mr, Z = (n, w, h, z) => lamina(r.R[n], w, h, z);
     // ——— postes y cables ———
-    const p = tabla('pos'), PO = this.PO = []; for (let i = 0; i < p.n; i++) { const x = p[0][i] / 32, z = p[1][i] / 32; PO.push({ x, z, y: terreno(x, z), a: p[2][i] / 5000, t: p[3][i], rz: (az(i, 3) - .5) * .035, rx: (az(i, 4) - .5) * .03 }); this.estorbo(x, z, .2); }
+    const p = tabla('pos'), PO = this.PO = []; for (let i = 0; i < p.n; i++) { const x = p[0][i] / 32; let z = p[1][i] / 32; const dc = alCanal(x, z); if (Math.abs(dc) < 5.6) z += (dc < 0 ? -5.8 : 5.8) - dc; PO.push({ x, z, y: terreno(x, z), a: p[2][i] / 5000, t: p[3][i], rz: (az(i, 3) - .5) * .035, rx: (az(i, 4) - .5) * .03 }); this.estorbo(x, z, .2); }
     poner([[G.poste(false), 42], [G.poste(true), 330]], PO, { alto: 10 }); poner([[G.trafo(), 210]], PO.filter(q => q.t), { alto: 10 }); this.luces = []; const conLuz = PO.filter((_, i) => az(i, 8) < .82); poner([[G.brazo(false), 48], [G.brazo(true), 300]], conLuz, { alto: 10 }); conLuz.forEach(q => this.luces.push([q.x + Math.sin(q.a) * 2, q.y + 9, q.z + Math.cos(q.a) * 2]));
     { const g = new THREE.CylinderGeometry(.166, .168, .3, 8, 1, true, -.62, 1.24), u = g.attributes.uv, pa = n => { const h = g.clone(), v = h.attributes.uv, q = r.R[n]; for (let i = 0; i < v.count; i++) v.setXY(i, (q[0] + u.getX(i) * q[2]) / 2048, (q[1] + (1 - u.getY(i)) * q[3]) / 2048); return h; }; ['domi', 'clases', 'ley', 'vigilado'].forEach((n, k) => poner([[pa(n), 45, mr]], PO.filter((_, i) => (az(i, 11) * 7 | 0) === k).map((q, i) => ({ ...q, y: q.y + 1.45 + az(i, k) * .5, a: q.a + (az(i, 12) - .5) * 3 })), { sombra: false })); }
     this.cables(escena, tabla);

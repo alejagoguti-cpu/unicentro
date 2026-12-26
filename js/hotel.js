@@ -1,4 +1,4 @@
-// Hotel La Fontana como arquitectura: niveles, vanos, balcones, miradores, torres y cubiertas medidos sobre fotos, catastro y ortofoto.
+// Hotel InterContinental como arquitectura: niveles, vanos, balcones, miradores, torres y cubiertas medidos sobre fotos, catastro y ortofoto.
 import * as THREE from 'three';
 import { terreno as T } from './suelo.js';
 import { Pieza } from './piezas.js';
@@ -118,7 +118,8 @@ export function hotel(S, H, mata) {
   // ——— materas y barandas repetidas ———
   const caj = (w, n) => { const q = new Pieza(); for (let i = 0; i < n; i++) { q.tono('#16302a', .5, .1, .5).en(-w / 2 + (i + .5) * w / n, -.02, .17).caja(w / n - .025, .23, .24, .02); if (n > 1) { q.tono('#0f221d', .55, .1, .5); for (let k = 0; k < 4; k++) for (const s of [-1, 1]) q.en(-w / 2 + (i + .5) * w / n + (k - 1.5) * w / n / 4.4, -.02, .293, 0, 0, s * .72).cajita(.012, .24, .008); } } q.tono('#17181b', .46, .5, .45, -.04); if (n > 1) for (const e of [-1, 1]) q.en().tubo([[e * (w / 2 + .04), -.24, .0], [e * (w / 2 + .05), -.17, .14], [e * (w / 2 + .05), -.10, .30], [e * (w / 2 + .04), .08, .31]], .011, 5, 7); return q; };
   const bar = n => { const q = new Pieza(); q.tono('#7c3f28', .55, 0, .4).en(0, .56, .02).caja(1.86, .065, .075, .012); q.tono('#d6d3c8', .55, .05, .35); for (let i = 0; i <= n; i++) q.en(-.88 + 1.76 * i / n, .31, .0).cajita(.016, .46, .016); q.en(0, .11, 0).cajita(1.8, .02, .02); return q.geo(); };
-  S.poner([[caj(1.92, 3).geo(), 60], [caj(1.92, 1).geo(), 210]], MJ, { alto: 24 }); S.poner([[bar(15), 70], [bar(7), 210]], MB, { alto: 24, sombra: false }); S.poner([[mata(1.9, 46, .22), 48, S.mHo], [mata(1.9, 16, .36), 210, S.mHo]], MJ, { alto: 24, sombra: false });
-  S.poner([[caj(4.16, 4).geo(), 210]], ML, { alto: 24 }); S.poner([[mata(4.15, 110, .26), 60, S.mHo], [mata(4.15, 34, .42), 230, S.mHo]], ML, { alto: 24, sombra: false });
+  S.poner([[caj(1.92, 3).geo(), 60], [caj(1.92, 1).geo(), 210]], MJ, { alto: 24 }); S.poner([[bar(15), 70], [bar(7), 210]], MB, { alto: 24, sombra: false }); S.poner([[mata(1.9, 46, .22), 48, S.pl.rama], [mata(1.9, 16, .36), 210, S.pl.rama]], MJ, { alto: 24, sombra: false });
+  S.poner([[caj(4.16, 4).geo(), 210]], ML, { alto: 24 }); S.poner([[mata(4.15, 110, .26), 60, S.pl.rama], [mata(4.15, 34, .42), 230, S.pl.rama]], ML, { alto: 24, sombra: false });
+  S.poner([[S.pl.franja(1.85, .16, 9, 2, { s: 1.3, flor: true, y: .1, z: .19 }), 48, S.pl.flor]], MJ, { alto: 24, sombra: false });
   return { o, techo };
 }

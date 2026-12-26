@@ -113,7 +113,7 @@ function camara(dt) {
 
 // ——— tablero: vida, dirección, mapa ———
 let base, relD = 0, ultimo = ''; const mm = $('mapita').getContext('2d'), CORTA = v => v.replace('Avenida Carrera', 'AK').replace('Avenida Calle', 'AC').replace('Carrera', 'KR').replace('Calle', 'CL').replace('Diagonal', 'DG').replace('Transversal', 'TV');
-const SITIO = [['Unicentro', -30, -20, 165], ['Hotel La Fontana', -255, -325, 80], ['Parque Santa Bárbara', -322, -56, 66], ['Pirámide Siete', 195, -298, 45], ['Parque Santa Bárbara Norte', 231, 27, 30]];
+const SITIO = [['Unicentro', -30, -20, 165], ['Hotel InterContinental', -255, -325, 80], ['Parque Santa Bárbara', -322, -56, 66], ['Pirámide Siete', 195, -298, 45], ['Parque Santa Bárbara Norte', 231, 27, 30]];
 function tablero() {
   $('vida').style.transform = `scaleX(${lim(J.hp / S.maxVida, 0, 1)})`; $('aguante').style.transform = `scaleX(${lim(J.st / 100, 0, 1)})`; $('plata').textContent = S.plata; $('aromas').textContent = S.agua; const nt = H.tunjos(); [...$('tunjos').children].forEach((e, i) => e.classList.toggle('va', i < nt));
   const o = H.objetivo(); $('meta').textContent = o.t; $('lejos').textContent = o.p ? `${Math.round(dist(o.p, J.p))} m` : ''; const b = E.jefe(); $('jefe').hidden = !b; tensar(!!b); if (b) { $('njefe').textContent = b.T.jefe; $('vjefe').style.transform = `scaleX(${Math.max(0, b.hp / b.T.hp)})`; }

@@ -13,7 +13,7 @@ const pedida = Q.get('cal') ?? leer('aguacero-calidad'), CAL = pedida !== null &
 // ——— vistas: nombre, ojo (x, z, alto), mira (x, z, alto) ———
 const VISTAS = [
   ['Plazoleta', -259, -291, 1.65, -277, -316, 8.5], ['Fachada', -226, -287, 1.65, -243, -311, 8], ['Andén de la 127', -226, -289.6, 1.65, -300, -297, 5], ['Torre', -168, -262, 1.8, -201, -309, 12], ['Desde el aire', -196, -196, 72, -248, -330, 6],
-  ['Quebrada', -262, -262, 3.5, -205, -266, 1], ['15 con 127, sur', -172, -266, 1.8, -212, -231, 12], ['15 con 127, oriente', -160, -268, 1.7, -122, -297, 5], ['Unicentro', -152, -70, 1.7, -60, -46, 7], ['Barrio', 40, 120, 210, -200, -250, 0], ['Planta', -245, -335, 235, -245, -335.5, 0],
+  ['Canal', -338, -275.1, 4.3, -290, -270, 2.3], ['15 con 127, sur', -172, -266, 1.8, -212, -231, 12], ['15 con 127, oriente', -160, -268, 1.7, -122, -297, 5], ['Unicentro', -152, -70, 1.7, -60, -46, 7], ['Barrio', 40, 120, 210, -200, -250, 0], ['Planta', -245, -335, 235, -245, -335.5, 0],
 ];
 
 // ——— plano de localización mientras carga ———
@@ -91,7 +91,7 @@ const verGente = v => { gente = v; $('bGente').setAttribute('aria-pressed', v); 
 for (const b of document.querySelectorAll('[data-clima]')) b.onclick = () => { M.clima(+b.dataset.clima); fijo = 0; for (const o of document.querySelectorAll('[data-clima]')) o.setAttribute('aria-pressed', o === b); };
 for (const b of document.querySelectorAll('[data-cal]')) { b.setAttribute('aria-pressed', +b.dataset.cal === CAL); b.onclick = () => { escribir('aguacero-calidad', b.dataset.cal); location.reload(); }; }
 $('bFoto').onclick = () => { if (foto || vuela) return; const w = Math.min([1600, 2560, 3200][CAL], M.r.capabilities.maxTextureSize / 2); foto = 1; M.razonAntes = M.razon; M.razon = Math.max(M.razon, w / Math.max(innerWidth, innerHeight * 1.2)); M.medida(); aviso('Preparando la imagen…', 60000); };
-function bajarFoto() { M.r.domElement.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `la-fontana-${$('reloj').textContent.replace(':', 'h')}.jpg`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9e3); foto = 0; M.razon = M.razonAntes; M.medida(); aviso('Imagen guardada en sus descargas'); }, 'image/jpeg', .93); }
+function bajarFoto() { M.r.domElement.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `intercontinental-${$('reloj').textContent.replace(':', 'h')}.jpg`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9e3); foto = 0; M.razon = M.razonAntes; M.medida(); aviso('Imagen guardada en sus descargas'); }, 'image/jpeg', .93); }
 
 // ——— ciclo ———
 let antes = 0, relD = 0;
