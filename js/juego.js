@@ -153,6 +153,7 @@ window.claude?.hot?.snapshot?.(() => (empezo ? { S, p: [J.p.x, J.p.z] } : null))
 
 try {
   M = await crearMundo(L, CAL, (f, t) => { $('barra').style.transform = `scaleX(${f})`; if (t) $('paso').textContent = t; }, [() => recursosGente(['Delivery_Male_01', 'Dog_GermanShepard_01', 'Donkey_Grey_01', 'Bird_Sparrow_01', 'Police_Male_03', ...CARAS])]);
+  M.aligerar();
   M.clase = clase; M.huellas = new Huellas(M.esc, 96);
   E = new Espantos(M, J); H = new Historia(M, G); E.alCaer = e => { S.plata += e.T.plata; if (e.T.plata) son('plata'); H.cae(e); }; M.carros.alPitar = () => son('pito', .7); J.a = new Actor('Delivery_Male_01'); J.par = paraguas('#17305e', 1.06); M.bici = bici(); M.esc.add(J.a.root, J.par, M.bici); anidar(); vida = new Vida(M, [6, 11, 18][CAL], [[LUG.parque[0], LUG.parque[1], [3, 5, 8][CAL]], [LUG.parque[0] + 128, LUG.parque[1] - 72, [2, 4, 8][CAL]]]);
   base = document.createElement('canvas'); base.width = base.height = 1400; base.getContext('2d').drawImage(M.ent, (836) / 3072 * M.ent.width, 836 / 3072 * M.ent.height, 1400 / 3072 * M.ent.width, 1400 / 3072 * M.ent.height, 0, 0, 1400, 1400); { const g = base.getContext('2d'); g.fillStyle = '#fff'; g.globalCompositeOperation = 'soft-light'; g.fillRect(0, 0, 1400, 1400); }

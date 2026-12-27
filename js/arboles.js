@@ -3,7 +3,7 @@ import { alCanal, coseno } from './eje.js';
 import * as THREE from 'three';
 import { mirada, LOD } from './piezas.js';
 import { U, HI, parchar } from './luz.js';
-import { caja, json, imagen, Capas } from './datos.js';
+import { caja, json, imagen, Capas, MEM, porTandas } from './datos.js';
 import { terreno, piso, clase } from './suelo.js';
 
 const V3 = THREE.Vector3, UP = new V3(0, 1, 0);
@@ -96,8 +96,8 @@ class Matas {
 
 let rec; // recursos comunes a todas las zonas
 export async function recursosArboles(renderer) {
-  if (rec) return rec; const B = 'g/ar/', [J, t] = await Promise.all([json(B + 'arb.json'), caja(B + 'g.png')]), H = new Capas(renderer, 1024, 9, { repetir: false, aniso: 4 }), C = new Capas(renderer, 512, J.cortezas);
-  await Promise.all([...Array(9)].map(async (_, i) => H.poner(i, await imagen(`${B}h${i}.webp`)))); await Promise.all([...Array(J.cortezas)].map(async (_, i) => C.poner(i, await imagen(`${B}c${i}.webp`)))); H.mips(); C.mips();
+  if (rec) return rec; const B = 'g/ar/', [J, t] = await Promise.all([json(B + 'arb.json'), caja(B + 'g.png')]), H = new Capas(renderer, MEM.chico ? 512 : 1024, 9, { repetir: false, aniso: 4 }), C = new Capas(renderer, MEM.chico ? 256 : 512, J.cortezas);
+  await porTandas([...Array(9)], async (_, i) => H.poner(i, await imagen(`${B}h${i}.webp`))); await porTandas([...Array(J.cortezas)], async (_, i) => C.poner(i, await imagen(`${B}c${i}.webp`))); H.mips(); C.mips();
   const G = JUEGOS.map(n => [construir(n, t, J, false), construir(n, t, J, true)]);
   // estampas: ocho lados de cada árbol
   const L = 256, W = 8, rt = new THREE.WebGLRenderTarget(L * W, L * JUEGOS.length, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, anisotropy: 4 }), es = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, -5, 5);

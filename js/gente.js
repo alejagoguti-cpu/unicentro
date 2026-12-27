@@ -21,8 +21,8 @@ const persona = (m, piel) => parchar(m, {
 
 async function modelo(n) {
   const t = await D.caja(`g/pe/${n}.png`), b = t('glb')[0], dv = new DataView(b.buffer, b.byteOffset, b.byteLength), jl = dv.getUint32(12, true), j = JSON.parse(new TextDecoder().decode(b.subarray(20, 20 + jl))), bin = b.subarray(28 + jl);
-  const im = await Promise.all((j.images || []).map(i => { const v = j.bufferViews[i.bufferView], o = v.byteOffset || 0; return createImageBitmap(new Blob([bin.subarray(o, o + v.byteLength)], { type: i.mimeType }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); }));
-  const fuente = r => r && im[j.textures[r.index].source ?? j.textures[r.index].extensions?.EXT_texture_webp?.source], tx = (i, srgb) => { if (!i || i.width < 8) return null; const q = D.textura(i, { srgb, repetir: true, aniso: 4 }); q.flipY = false; return q; };
+  const L = D.MEM.chico ? 512 : 1024, im = await Promise.all((j.images || []).map(async i => { const v = j.bufferViews[i.bufferView], o = v.byteOffset || 0; const q = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }, a = await createImageBitmap(new Blob([bin.subarray(o, o + v.byteLength)], { type: i.mimeType }), q); if (a.width <= L) return a; try { const b = await createImageBitmap(a, { ...q, resizeWidth: L, resizeHeight: Math.round(L * a.height / a.width), resizeQuality: 'high' }); a.close(); return b; } catch { return a; } })), ya = new Map();
+  const fuente = r => r && im[j.textures[r.index].source ?? j.textures[r.index].extensions?.EXT_texture_webp?.source], tx = (i, srgb) => { if (!i) return null; if (ya.has(i)) return ya.get(i); const q = i.width < 8 ? null : D.textura(i, { srgb, repetir: true, aniso: 4 }); if (q) q.flipY = false; ya.set(i, q); return q; };
   const mats = j.materials.map(m => { const p = m.pbrMetallicRoughness || {}, op = /opacity/.test(m.name), piel = /head/.test(m.name), map = tx(fuente(p.baseColorTexture), true), normalMap = tx(fuente(m.normalTexture), false); const o = new THREE.MeshStandardMaterial({ map, normalMap, roughness: .85, metalness: 0, side: op ? THREE.DoubleSide : THREE.FrontSide, alphaTest: op ? .42 : 0 }); if (p.baseColorFactor) o.color.setRGB(...p.baseColorFactor); if (normalMap) o.normalScale.set(1.1, 1.1); o.name = m.name; o.userData.piel = piel; return persona(o, piel); });
   for (const m of j.materials) { m.name = m.name || 'm'; delete m.normalTexture; delete m.occlusionTexture; delete m.emissiveTexture; if (m.pbrMetallicRoughness) { delete m.pbrMetallicRoughness.baseColorTexture; delete m.pbrMetallicRoughness.metallicRoughnessTexture; } delete m.extensions; }
   delete j.textures; delete j.images; delete j.samplers; let s = JSON.stringify(j); while (s.length % 4) s += ' '; const jb = new TextEncoder().encode(s); let pad = jb.length; while (pad % 4) pad++;
@@ -37,7 +37,7 @@ export async function recursosGente(nombres) {
     for (const [c, v] of Object.entries(a.t)) { const [h, p] = c.split('|'), n = h.replace(/ /g, '_'); if (p === 'rotation') tr.push(new THREE.QuaternionKeyframeTrack(n + '.quaternion', ts, v)); else { const q = v.slice(); for (let i = 0; i < q.length; i += 3) q[i] = q[i + 2] = 0; tr.push(new THREE.VectorKeyframeTrack(n + '.position', ts, q)); } }
     clips[k] = new THREE.AnimationClip(k, a.d, tr);
   }
-  await Promise.all(nombres.map(modelo));
+  await D.porTandas(nombres, modelo);
 }
 
 const v1 = new V3(), v2 = new V3(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), q3 = new THREE.Quaternion(), q4 = new THREE.Quaternion();

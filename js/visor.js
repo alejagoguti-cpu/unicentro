@@ -5,10 +5,13 @@ import { recursosGente, Huellas } from './gente.js';
 import { Vida, CARAS } from './vida.js';
 import { solEn } from './cielo.js';
 import { LOD } from './piezas.js';
+import { MEM } from './datos.js';
 
 const $ = id => document.getElementById(id), Q = new URLSearchParams(location.search), lim = THREE.MathUtils.clamp, mez = THREE.MathUtils.lerp, V3 = THREE.Vector3, tactil = matchMedia('(pointer: coarse)').matches, quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const leer = k => { try { return localStorage.getItem(k); } catch { return null; } }, escribir = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
-const pedida = Q.get('cal') ?? leer('aguacero-calidad'), CAL = pedida !== null && pedida !== '' ? lim(+pedida, 0, 2) : tactil ? 0 : (navigator.hardwareConcurrency || 4) < 6 || (navigator.deviceMemory || 8) < 6 ? 1 : 2;
+// Si la vez pasada el navegador cerró la página a medio cargar (le faltó memoria), esta vez se abre la versión mínima.
+const fallos = +leer('unicentro-abriendo') || 0; MEM.minimo = Q.has('min') || (tactil && fallos > 0); escribir('unicentro-abriendo', fallos + 1); const abierta = () => escribir('unicentro-abriendo', 0); addEventListener('pagehide', abierta);
+const pedida = MEM.minimo ? 0 : Q.get('cal') ?? leer('aguacero-calidad'), CAL = pedida !== null && pedida !== '' ? lim(+pedida, 0, 2) : tactil ? 0 : (navigator.hardwareConcurrency || 4) < 6 || (navigator.deviceMemory || 8) < 6 ? 1 : 2;
 
 // ——— vistas: nombre, ojo (x, z, alto), mira (x, z, alto) ———
 const VISTAS = [
@@ -32,7 +35,7 @@ addEventListener('resize', dibujarPlano);
 let relA; const aviso = (t, ms = 2400) => { const e = $('aviso'); e.textContent = t; e.classList.add('va'); clearTimeout(relA); relA = setTimeout(() => e.classList.remove('va'), ms); };
 
 // ——— cámara: en vuelo gira alrededor de un punto; a pie gira sobre los ojos ———
-let M, vida, modo = 'vuelo', vuela = null, activa = -1, fijo = 0, foto = 0, ultima = '', gente = !Q.has('sola'); const O = 1.65;
+let M, vida, modo = 'vuelo', vuela = null, activa = -1, fijo = 0, foto = 0, ultima = '', gente = !Q.has('sola') && !MEM.minimo; const O = 1.65;
 const C = { t: new V3(-250, 5, -318), d: 120, yaw: 0, inc: .5, p: new V3(), fov: 45 }, K = { t: new V3(), d: 120, yaw: 0, inc: .5, p: new V3(), fov: 45 }, ojo = new V3(), tmp = new V3(), foco = new V3();
 const dirDe = (y, i, o) => o.set(Math.sin(y) * Math.cos(i), Math.sin(i), Math.cos(y) * Math.cos(i)), suave = x => x * x * x * (x * (x * 6 - 15) + 10);
 const aCam = (s, o) => modo === 'pie' ? o.copy(s.p) : dirDe(s.yaw, s.inc, o).multiplyScalar(s.d).add(s.t);
@@ -90,8 +93,8 @@ for (const b of document.querySelectorAll('[data-modo]')) b.onclick = () => { vu
 const verGente = v => { gente = v; $('bGente').setAttribute('aria-pressed', v); vida.ver(v); M.carros.quieto = !v; fijo = 0; }; $('bGente').onclick = () => { verGente(!gente); aviso(gente ? 'Con gente y tráfico' : 'Sin gente ni tráfico: quieta, la imagen se afina sola'); };
 for (const b of document.querySelectorAll('[data-clima]')) b.onclick = () => { M.clima(+b.dataset.clima); fijo = 0; for (const o of document.querySelectorAll('[data-clima]')) o.setAttribute('aria-pressed', o === b); };
 for (const b of document.querySelectorAll('[data-cal]')) { b.setAttribute('aria-pressed', +b.dataset.cal === CAL); b.onclick = () => { escribir('aguacero-calidad', b.dataset.cal); location.reload(); }; }
-$('bFoto').onclick = () => { if (foto || vuela) return; const w = Math.min([1600, 2560, 3200][CAL], M.r.capabilities.maxTextureSize / 2); foto = 1; M.razonAntes = M.razon; M.razon = Math.max(M.razon, w / Math.max(innerWidth, innerHeight * 1.2)); M.medida(); aviso('Preparando la imagen…', 60000); };
-function bajarFoto() { M.r.domElement.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `intercontinental-${$('reloj').textContent.replace(':', 'h')}.jpg`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9e3); foto = 0; M.razon = M.razonAntes; M.medida(); aviso('Imagen guardada en sus descargas'); }, 'image/jpeg', .93); }
+$('bFoto').onclick = () => { if (foto || vuela) return; const w = Math.min(MEM.minimo ? 1200 : [1600, 2560, 3200][CAL], M.r.capabilities.maxTextureSize / 2); foto = 1; M.fotando = true; M.razonAntes = M.razon; M.razon = Math.max(M.razon, w / Math.max(innerWidth, innerHeight * 1.2)); M.medida(); aviso('Preparando la imagen…', 60000); };
+let bajando = false; function bajarFoto() { bajando = true; M.r.domElement.toBlob(b => { bajando = false; if (!b) { foto = 0; M.fotando = false; M.razon = M.razonAntes; M.medida(); return aviso('No se pudo guardar la imagen en este equipo'); } const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `intercontinental-${$('reloj').textContent.replace(':', 'h')}.jpg`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9e3); foto = 0; M.fotando = false; M.razon = M.razonAntes; M.medida(); aviso('Imagen guardada en sus descargas'); }, 'image/jpeg', .93); }
 
 // ——— ciclo ———
 let antes = 0, relD = 0, calma = 0;
@@ -100,6 +103,7 @@ const posar = i => { irA(i); vuela.s = 1; vuela.alza = 0; camara(0); };
 // Antes de quitar el plano se dibuja a escondidas lo que se va a ver: así la tarjeta gráfica ya tiene materiales y piezas cuando empieza la bajada.
 // Devuelve si el equipo alcanza a bajar volando con fluidez; si no, se entra directo a la plazoleta.
 async function calentar(i, arriba) {
+  if (CAL === 0) { M.aligerar(); posar(i); refrescar(); activa = i; marcar(); return false; } // celular: directo a la plazoleta, sin gastar memoria en lo que no se ve
   const g = M.r.getContext(), px = new Uint8Array(4), resp = () => new Promise(f => setTimeout(f)), t0 = performance.now(), dib = () => { const t = performance.now(); refrescar(); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, px); return performance.now() - t; };
   posar(i); M.paso(0, foco); await Promise.race([M.r.compileAsync(M.esc, M.cam).catch(() => {}), new Promise(f => setTimeout(f, 5000))]);
   dib(); await resp(); let ms = Math.min(dib(), dib()); if (ms > 19) { M.razon = Math.max(M.razonMin, M.razon * Math.max(.6, Math.sqrt(16 / ms))); M.medida(); dib(); await resp(); ms = Math.min(dib(), dib()); }
@@ -110,20 +114,21 @@ async function calentar(i, arriba) {
 }
 function cuadro(ms) {
   requestAnimationFrame(cuadro); const cru = (ms - antes) / 1000, dt = Math.min(.05, cru); antes = ms; if (document.visibilityState !== 'visible') return;
-  if (foto) { if (foto === 1) { M.huellas.limpiar(); camara(0); M.bosque.u[0] = M.calle.u[0] = M.sitios.u[0] = 1e9; M.carros.u[0] = 1e9; M.paso(0, foco); vida.paso(0, foco, null, 78); M.huellas.listo(); } M.dibujar(foto); if (++foto > [16, 24, 40][CAL] + 1) bajarFoto(); return; }
+  if (bajando) return; if (foto) { if (foto === 1) { M.huellas.limpiar(); camara(0); M.bosque.u[0] = M.calle.u[0] = M.sitios.u[0] = 1e9; M.carros.u[0] = 1e9; M.paso(0, foco); vida.paso(0, foco, null, 78); M.huellas.listo(); } M.dibujar(foto); if (++foto > [16, 24, 40][CAL] + 1) bajarFoto(); return; }
   if (!vuela && ms > calma) M.fluidez(cru); const antesX = M.cam.position.x + M.cam.position.y * 3 + M.cam.position.z * 7 + K.yaw * 50 + K.inc * 50; if (!vuela) mover(dt); camara(dt); const mv = Math.abs(M.cam.position.x + M.cam.position.y * 3 + M.cam.position.z * 7 + K.yaw * 50 + K.inc * 50 - antesX) > .002;
   if (mv || gente || vuela || Math.abs((M.meta ?? M.sol) - M.sol) > .004 || M.sol < .98) fijo = 0; else fijo++;
-  if (fijo > 160) return; M.jug = modo === 'pie' && !vuela ? K.p : null; if (fijo < 3) { M.huellas.limpiar(); vida.paso(dt, foco, M.jug, modo === 'pie' ? 78 : 95); M.huellas.listo(); M.paso(dt, foco); M.dibujar(); } else M.dibujar(fijo - 2);
+  if (fijo > 160) return; M.jug = modo === 'pie' && !vuela ? K.p : null; { M.huellas.limpiar(); vida.paso(dt, foco, M.jug, modo === 'pie' ? 78 : 95); M.huellas.listo(); M.paso(dt, foco); M.dibujar(); }
   if ((relD -= dt) < 0) { relD = .4; const alto = M.cam.position.y - M.altura(M.cam.position.x, M.cam.position.z), d = alto < 25 ? M.direccion(M.cam.position.x, M.cam.position.z) : null, t = d ? `${d.via} # ${d.n.replace(/^#\s*/, '')}` : 'Calle 127 con carrera 15, Bogotá'; if (t !== ultima) $('lugar').textContent = ultima = t; }
 }
 
 try {
-  M = await crearMundo(el, CAL, (f, t) => { avance = f; $('barra').style.transform = `scaleX(${f})`; if (t) $('paso').textContent = t; }, [() => recursosGente([...CARAS, 'Bird_Sparrow_01'])]);
-  M.huellas = new Huellas(M.esc, 96); vida = new Vida(M, [6, 11, 18][CAL], [[-322, -56, [3, 5, 8][CAL]], [-258, -371, [2, 3, 5][CAL]]]); M.clima(1, true); if (Q.has('h')) $('hora').value = Q.get('h'); else { const h = new Date().getHours(); if (h < 6 || h > 17) $('hora').value = 9.5; } M.hora(+$('hora').value, fechaDe()); dibujarArco(); document.fonts?.ready.then(dibujarArco);
+  M = await crearMundo(el, CAL, (f, t) => { avance = f; $('barra').style.transform = `scaleX(${f})`; if (t) $('paso').textContent = t; }, MEM.minimo ? [] : [() => recursosGente([...CARAS.slice(0, CAL ? 99 : 6), 'Bird_Sparrow_01'])]);
+  el.addEventListener('webglcontextlost', e => { e.preventDefault(); $('plano').hidden = false; $('plano').classList.remove('va'); $('paso').textContent = 'El celular se quedó sin memoria gráfica.'; $('otra').textContent = 'Abrir versión liviana'; $('otra').hidden = false; $('otra').onclick = () => { escribir('unicentro-abriendo', 1); removeEventListener('pagehide', abierta); location.reload(); }; });
+  M.huellas = new Huellas(M.esc, 96); vida = new Vida(M, MEM.minimo ? 0 : [6, 11, 18][CAL], MEM.minimo ? [] : [[-322, -56, [3, 5, 8][CAL]], [-258, -371, [2, 3, 5][CAL]]]); M.clima(1, true); if (Q.has('h')) $('hora').value = Q.get('h'); else { const h = new Date().getHours(); if (h < 6 || h > 17) $('hora').value = 9.5; } M.hora(+$('hora').value, fechaDe()); dibujarArco(); document.fonts?.ready.then(dibujarArco);
   VISTAS.forEach(([n], i) => { const b = document.createElement('button'); b.textContent = n; b.onclick = () => irA(i); $('vistas').append(b); }); verGente(gente);
   // arranca mirando hacia abajo, a la misma escala del plano dibujado, y baja a la plazoleta
   const arriba = () => { const [cx, cz] = [-215, -275], hh = innerHeight / (2 * ESC() * Math.tan(22.5 * Math.PI / 180)), dz = innerHeight * .04 / ESC(); vuela = null; modo = 'vuelo'; C.t.set(cx, M.altura(cx, cz), cz + dz); C.d = hh; C.yaw = 0; C.inc = 1.5533; Object.assign(K, { d: hh, yaw: 0, inc: C.inc }); K.t.copy(C.t); }, ini = Q.has('v') ? lim(+Q.get('v'), 0, VISTAS.length - 1) : 0; arriba();
   $('paso').textContent = 'Encendiendo la luz'; await new Promise(f => setTimeout(f, 30)); const vuelo = Q.has('frio') ? true : await calentar(ini, arriba);
   window.__visor = { arriba, M, C, K, irA, vida, VISTAS, ponerSol, camara, foco, LOD, modo: () => modo, vuela: () => vuela, fijo: () => fijo, gente: verGente, poner(e, t) { vuela = null; const q = desde(e, t); modo = 'vuelo'; C.t.copy(t); Object.assign(C, q); K.t.copy(t); Object.assign(K, q); fijo = 0; }, cuadro: refrescar };
-  requestAnimationFrame(t => { antes = t; cuadro(t); requestAnimationFrame(() => { $('barra').style.transform = 'scaleX(1)'; $('plano').classList.add('va'); for (const i of ['rotulo', 'modo', 'lado', 'sol', 'vistas']) $(i).hidden = false; setTimeout(() => { $('plano').hidden = true; }, 1900); calma = performance.now() + 9000; if (vuelo) setTimeout(() => { if (activa < 0 && !vuela) { if (Q.has('v')) posar(ini); else { irA(ini); vuela.baja = 1; vuela.dur = 6.4; } } }, Q.has('v') ? 0 : 1150); }); });
+  requestAnimationFrame(t => { antes = t; cuadro(t); requestAnimationFrame(() => { $('barra').style.transform = 'scaleX(1)'; $('plano').classList.add('va'); for (const i of ['rotulo', 'modo', 'lado', 'sol', 'vistas']) $(i).hidden = false; setTimeout(() => { $('plano').hidden = true; }, 1900); setTimeout(abierta, 12000); if (MEM.minimo) aviso('Versión liviana: la anterior no cupo en este celular', 5000); calma = performance.now() + 9000; if (vuelo) setTimeout(() => { if (activa < 0 && !vuela) { if (Q.has('v')) posar(ini); else { irA(ini); vuela.baja = 1; vuela.dur = 6.4; } } }, Q.has('v') ? 0 : 1150); }); });
 } catch (e) { console.error(e); $('paso').textContent = /WebGL|context/i.test(e.message) ? 'Este equipo no pudo abrir gráficos 3D (WebGL 2). Pruebe en otro navegador.' : 'No se pudo cargar. Revise la conexión y vuelva a intentar.'; $('otra').hidden = false; $('otra').onclick = () => location.reload(); }

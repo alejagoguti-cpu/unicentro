@@ -26,31 +26,34 @@ export const NIVEL = [ // teléfono, intermedio, computador
 ];
 
 export async function crearMundo(lienzo, cal, avance, extra = []) {
-  const N = NIVEL[cal], r = new THREE.WebGLRenderer({ canvas: lienzo, antialias: false, powerPreference: 'high-performance' }); r.setPixelRatio(1); r.toneMapping = THREE.NoToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.info.autoReset = false;
+  D.MEM.chico = cal === 0; const N = D.MEM.minimo ? { ...NIVEL[0], lf: 128, lb: 256, ld: 256, px: .8, luces: 1 } : NIVEL[cal], r = new THREE.WebGLRenderer({ canvas: lienzo, antialias: false, powerPreference: 'high-performance' }); r.setPixelRatio(1); r.toneMapping = THREE.NoToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.info.autoReset = false;
   const esc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(58, 1, .08, 9000), dec = o => ({ premultiplyAlpha: 'none', colorSpaceConversion: 'none', ...o });
-  let hechos = 0; const TAREAS = 9, ver = t => avance(Math.min(.97, D.recibido / PESO * .8 + hechos / TAREAS * .2), t), listo = t => { hechos++; ver(t); }, resp = () => new Promise(f => setTimeout(f)); const cortar = D.alRecibir(() => ver());
+  let hechos = 0; const TAREAS = 9, ver = t => avance(Math.min(.97, D.recibido / PESO * .8 + hechos / TAREAS * .2), t), listo = t => { hechos++; ver(t); }, resp = () => new Promise(f => setTimeout(f)); const cortar = D.alRecibir(() => ver()), detalle = async (C, u) => { const g = await D.imagen(u); for (let i = 0; i < 10; i++) C.poner(i, await createImageBitmap(g, 0, i * 1024, 1024, 1024, dec())); g.close(); C.mips(); };
   ver('Trayendo el barrio');
   const [m, capas, t, hot] = await Promise.all([D.json(Z + 'm.json'), D.json('g/capas.json'), D.caja(Z + 'g.png'), D.json(Z + 'hotel.json')]); m.hotel = hot; quitar(hot.f, hot.h); quitar(FUERA_VECINOS);
   const recursos = Promise.all([recursosArboles(r), recursosCarros(r), recursosCalle(m), recursosSitios(), recursosLejos(Z), ...extra.map(f => f())]); recursos.catch(() => {});
-  const [c1, c2, dc, dn, ent] = await Promise.all(['g/cielo1.webp', 'g/cielo2.webp', 'g/det_c.webp', 'g/det_n.webp', Z + 'ent.webp'].map(D.imagen)); listo('Pavimentando la 15');
-  const DC = new D.Capas(r, N.ld, 10), DN = new D.Capas(r, N.ld, 10, { srgb: false }); for (let i = 0; i < 10; i++) { DC.poner(i, await createImageBitmap(dc, 0, i * 1024, 1024, 1024, dec())); DN.poner(i, await createImageBitmap(dn, 0, i * 1024, 1024, 1024, dec())); } DC.mips(); DN.mips(); U.uDetC.value = DC.tex; U.uDetN.value = DN.tex; dc.close(); dn.close();
-  const O = new D.Capas(r, N.lo, 9, { repetir: false }); await Promise.all([...Array(9)].map(async (_, i) => { const b = await D.imagen(`${Z}a${i % 3}${i / 3 | 0}.webp`); O.poner(i, b); b.close(); })); O.mips(); U.uOrto.value = O.tex; U.uEnt.value = D.textura(ent); { const [a, b] = await Promise.all([D.imagen(Z + 'lote.webp'), D.imagen(Z + 'lote_a.webp')]); U.uLote.value = D.textura(a); U.uLoteA.value = D.textura(b, { srgb: false }); } listo('Levantando fachadas');
-  const F = new D.Capas(r, N.lf, m.fotos.length + 8), cargar = async (C, i, u) => { const b = await D.imagen(u); C.poner(i, b); b.close(); }, d3 = n => String(n).padStart(3, '0');
-  await Promise.all([...m.fotos.map((id, i) => cargar(F, i, `g/f/${d3(id)}.webp`)), ...[...Array(8)].map((_, i) => cargar(F, m.fotos.length + i, `g/f/m${i}.webp`))]); F.mips();
-  const BJ = new D.Capas(r, N.lb, m.bajos.length, { alto: N.lb / 2 }); await Promise.all(m.bajos.map((id, i) => cargar(BJ, i, `g/b/${d3(id)}.webp`))); BJ.mips(); listo('Sembrando los árboles del censo');
+  const [c1, c2, ent] = await Promise.all(['g/cielo1.webp', 'g/cielo2.webp', Z + 'ent.webp'].map(async (u, i) => D.menor(await D.imagen(u), i < 2 ? 2048 : 1536))); listo('Pavimentando la 15');
+  const DC = new D.Capas(r, N.ld, 10), DN = new D.Capas(r, N.ld, 10, { srgb: false }); if (cal) await Promise.all([detalle(DC, 'g/det_c.webp'), detalle(DN, 'g/det_n.webp')]); else { await detalle(DC, 'g/det_c.webp'); await detalle(DN, 'g/det_n.webp'); } U.uDetC.value = DC.tex; U.uDetN.value = DN.tex;
+  const O = new D.Capas(r, N.lo, 9, { repetir: false }); await D.porTandas([...Array(9)], async (_, i) => O.poner(i, await D.imagen(`${Z}a${i % 3}${i / 3 | 0}.webp`))); O.mips(); U.uOrto.value = O.tex; U.uEnt.value = D.textura(ent, { guardar: true }); { const [a, b] = await Promise.all([D.imagen(Z + 'lote.webp'), D.imagen(Z + 'lote_a.webp')]); U.uLote.value = D.textura(a); U.uLoteA.value = D.textura(b, { srgb: false }); } listo('Levantando fachadas');
+  const F = new D.Capas(r, N.lf, m.fotos.length + 8), cargar = async (C, i, u) => { C.poner(i, await D.imagen(u)); }, d3 = n => String(n).padStart(3, '0');
+  await D.porTandas([...m.fotos.map(id => `g/f/${d3(id)}.webp`), ...[...Array(8)].map((_, i) => `g/f/m${i}.webp`)], (u, i) => cargar(F, i, u)); F.mips();
+  const BJ = new D.Capas(r, N.lb, m.bajos.length, { alto: N.lb / 2 }); await D.porTandas(m.bajos, (id, i) => cargar(BJ, i, `g/b/${d3(id)}.webp`)); BJ.mips(); listo('Sembrando los árboles del censo');
   crearSuelo(t, esc, m); await resp(); crearEdificios(t, esc, F.tex, m, capas, BJ.tex); listo('Parqueando carros'); await resp();
   const [RA, RV, RC, RS, RL] = await recursos; const bosque = new Bosque(esc, t, RA, cal); listo('Colgando cables'); await resp();
   const carros = new Carros(esc, t, RV, cal, m); await resp(); carros.estacionar(PATIO_HOTEL); demarcar(esc, cal); const calle = new Calle(esc, t, RC, m, carros, cal); listo('Abriendo el hotel'); await resp();
   const sitios = new Sitios(esc, t, RS, calle, RC, F.tex, m, capas, cal); listo('Subiendo los cerros'); await resp();
-  const cielo = new Cielo(r, esc, D.textura(c1, { repetir: true }), D.textura(c2, { repetir: true })), llu = new Lluvia(esc, N.llu), A = new Acabado(r, cal), lejos = new Lejos(esc, RL, cielo); listo('Llamando la lluvia'); cortar();
+  const cielo = new Cielo(r, esc, D.textura(c1, { repetir: true, guardar: true }), D.textura(c2, { repetir: true, guardar: true })), llu = new Lluvia(esc, N.llu), A = new Acabado(r, cal), lejos = new Lejos(esc, RL, cielo); listo('Llamando la lluvia'); cortar();
 
   const M = { r, esc, cam, cal, m, clase, bosque, carros, calle, sitios, cielo, llu, A, lejos, ent, sol: 0, meta: null, t: 0, razon: Math.min(devicePixelRatio || 1, N.px) };
   U.uCalidad.value = cal; A.U.uExp.value = 2.3;
 
   // ——— tamaño y resolución que se ajusta sola para mantener la fluidez ———
-  M.medida = () => { const w = Math.max(2, Math.round(innerWidth * M.razon)), h = Math.max(2, Math.round(innerHeight * M.razon)); r.setSize(w, h, false); A.medida(w, h); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); };
+  M.medida = () => { const w = Math.max(2, Math.round(innerWidth * M.razon)), h = Math.max(2, Math.round(innerHeight * M.razon)); const s = M.fotando ? 0 : Math.min(2, devicePixelRatio || 1, Math.sqrt((D.MEM.minimo ? 7e5 : [1.5e6, 2.6e6, 4.2e6][cal]) / (innerWidth * innerHeight))), W = Math.max(w, Math.round(innerWidth * s)), H = Math.max(h, Math.round(innerHeight * s)); M.W = w; M.H = h; if (r.domElement.width !== W || r.domElement.height !== H) r.setSize(W, H, false); A.medida(w, h, W, H); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); };
   addEventListener('resize', M.medida); M.medida(); M.razonMin = N.min * Math.min(1, Math.min(devicePixelRatio || 1, N.px)); const mx = Math.min(devicePixelRatio || 1, N.px); let ac = 0, nc = 0;
   M.fluidez = dt => { if (dt > .25) return; ac += dt; nc++; if (ac < 1.6) return; const f = nc / ac; ac = nc = 0; let q = M.razon; if (f < 27) q *= .82; else if (f < 42) q *= .92; else if (f > 57 && q < mx) q *= 1.06; q = Math.min(mx, Math.max(N.min * Math.min(1, mx), q)); if (Math.abs(q - M.razon) > .03) { M.razon = q; M.medida(); } };
+
+  // en celulares, la geometría que no cambia se borra de la memoria del navegador cuando ya está en la tarjeta gráfica
+  M.aligerar = () => { if (!D.MEM.chico) return; const soltar = function () { this.array = new this.array.constructor(0); }; esc.traverse(o => { const g = o.geometry; if (!g || o.isSkinnedMesh) return; if (!g.boundingSphere && g.attributes.position) g.computeBoundingSphere(); for (const a of [...Object.values(g.attributes), g.index]) if (a?.isBufferAttribute && !a.isInstancedBufferAttribute && a.usage === THREE.StaticDrawUsage) a.onUpload(soltar); }); };
 
   // ——— clima ———
   M.clima = (k, ya) => { M.meta = k; if (ya) { M.sol = k; cielo.poner(k); } };
@@ -84,11 +87,12 @@ export async function crearMundo(lienzo, cal, avance, extra = []) {
   M.paso = (dt, foco) => {
     M.foco = foco; M.t += dt; U.uT.value = M.t; if (M.meta !== null && Math.abs(M.meta - M.sol) > .004) { M._c = (M._c || 0) + dt; if (M._c > .28) { const p = Math.min(M._c * .05, Math.abs(M.meta - M.sol)); M.sol += Math.sign(M.meta - M.sol) * p; M._c = 0; cielo.poner(M.sol); } }
     U.uSolOn.value = cielo.sol.castShadow ? 1 : 0;
-    cielo.paso(cam, foco); if (cielo.sol.castShadow) { const s = cielo.sol; s.updateMatrixWorld(); s.shadow.updateMatrices(s); U.uSolM.value.multiplyMatrices(s.shadow.camera.projectionMatrix, s.shadow.camera.matrixWorldInverse); } bosque.paso(cam); carros.paso(cam, dt, false, M.jug); calle.paso(cam, r.domElement.height); sitios.paso(cam); llu.paso(cam); A.U.uT.value = M.t; if (A.U.uLluvia) A.U.uLluvia.value = U.uLluvia.value;
+    cielo.paso(cam, foco); if (cielo.sol.castShadow) { const s = cielo.sol; s.updateMatrixWorld(); s.shadow.updateMatrices(s); U.uSolM.value.multiplyMatrices(s.shadow.camera.projectionMatrix, s.shadow.camera.matrixWorldInverse); } bosque.paso(cam); carros.paso(cam, dt, false, M.jug); calle.paso(cam, M.H); sitios.paso(cam); llu.paso(cam); A.U.uT.value = M.t; if (A.U.uLluvia) A.U.uLluvia.value = U.uLluvia.value;
   };
-  const hal = (i, b) => { let f = 1, q = 0; while (i) { f /= b; q += f * (i % b); i = i / b | 0; } return q; }, dir0 = new THREE.Vector3(), ej = new THREE.Vector3();
+  const hal = (i, b) => { let f = 1, q = 0; while (i) { f /= b; q += f * (i % b); i = i / b | 0; } return q; }, pv0 = new THREE.Matrix4(), dir0 = new THREE.Vector3(), ej = new THREE.Vector3();
   M.dibujar = (k = 0) => { // k: número de muestra de una imagen quieta (0 = cuadro normal)
-    r.info.reset(); if (!k) return A.dibujar(esc, cam); const w = r.domElement.width, h = r.domElement.height; cam.setViewOffset(w, h, hal(k, 2) - .5, hal(k, 3) - .5, w, h); if (cielo.sol.castShadow) { dir0.copy(cielo.dir); const a = hal(k, 5) * 6.283, q = Math.sqrt(hal(k, 7)) * .0085; ej.set(Math.cos(a) * q, Math.sin(a * 1.7) * q, Math.sin(a) * q); cielo.dir.add(ej).normalize(); cielo.paso(cam, M.foco); const s = cielo.sol; s.updateMatrixWorld(); }
+    r.info.reset(); const w = M.W, h = M.H;
+    if (!k) { const n = M.nj = ((M.nj || 0) + 1) % 32, jx = hal(n + 1, 2) - .5, jy = hal(n + 1, 3) - .5, pv = pv0.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); cam.setViewOffset(w, h, jx, jy, w, h); A.dibujar(esc, cam, 0, { jx, jy, n, pv }); cam.clearViewOffset(); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); return; } cam.setViewOffset(w, h, hal(k, 2) - .5, hal(k, 3) - .5, w, h); if (cielo.sol.castShadow) { dir0.copy(cielo.dir); const a = hal(k, 5) * 6.283, q = Math.sqrt(hal(k, 7)) * .0085; ej.set(Math.cos(a) * q, Math.sin(a * 1.7) * q, Math.sin(a) * q); cielo.dir.add(ej).normalize(); cielo.paso(cam, M.foco); const s = cielo.sol; s.updateMatrixWorld(); }
     A.dibujar(esc, cam, k); cam.clearViewOffset(); if (cielo.sol.castShadow) cielo.dir.copy(dir0);
   };
   return M;

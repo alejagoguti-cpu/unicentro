@@ -3,7 +3,7 @@ import { alCanal } from './eje.js';
 import * as THREE from 'three';
 import { mirada, LOD } from './piezas.js';
 import { U, HI, parchar } from './luz.js';
-import { caja, json, imagen, Capas } from './datos.js';
+import { caja, json, imagen, Capas, MEM, porTandas } from './datos.js';
 import { terreno, via, clase } from './suelo.js';
 
 const V3 = THREE.Vector3, UP = new V3(0, 1, 0), B = 'g/ve/';
@@ -12,9 +12,9 @@ const lin = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
 const PINT = { blanco: lin('#e9e9e6'), plata: lin('#a9adb0'), gris: lin('#6a6e72'), humo: lin('#3c4044'), negro: lin('#101113'), rojo: lin('#8d1016'), vino: lin('#4b0d16'), azul: lin('#17335f'), cielo: lin('#3f6f97'), verde: lin('#1f3a2c'), arena: lin('#a08d6c'), taxi: lin('#f4b400'), sitp: lin('#0d63b5'), naranja: lin('#d9650b') };
 
 let rec;
-export async function recursosCarros(renderer, lado = 1024) {
+export async function recursosCarros(renderer, lado = MEM.minimo ? 256 : MEM.chico ? 512 : 1024) {
   if (rec) return rec; const [J, t] = await Promise.all([json(B + 've.json'), caja(B + 'g.png')]), T = new Capas(renderer, lado, J.length, { repetir: false });
-  await Promise.all(J.map(async (_, i) => T.poner(i, await imagen(`${B}${i}.webp`)))); T.mips();
+  await porTandas(J, async (_, i) => T.poner(i, await imagen(`${B}${i}.webp`))); T.mips();
   // las llantas marcan el piso: se sube el modelo si sus ruedas quedaron por debajo
   for (const o of J) { const k = o.sube = o.cen?.length ? Math.max(0, ...o.cen.map(c => c[2] - c[0])) - .012 : 0; if (k > .01) { o.cen.forEach(c => { c[0] += k; }); o.pl?.forEach(p => { p[0] += k; }); o.dim[1] += k; } else o.sube = 0; }
   const AL_REVES = new Set(['furgon']); // modelos que vienen mirando hacia atrás: se giran media vuelta
